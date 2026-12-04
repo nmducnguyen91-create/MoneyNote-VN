@@ -8767,6 +8767,31 @@ function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.installmen
  if(ch){try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}}
  if(!db._lionFix1118&&n<40)setTimeout(run,15000)}
 setTimeout(run,3200)})();</script>
+<script>/* Đối chiếu sao kê thẻ VPBank kỳ 21/10–20/11/2026 (hạn 07/12/2026), sửa 04/12/2026:
+ * Số phải trả thật = 20.318.034 (dư nợ cuối kỳ trừ gốc trả góp chưa đến hạn). App chỉ ra ~16tr vì:
+ * (1) lãi trả góp bị tắt hẳn từ 28/10 (_vpFee0) nhưng ngân hàng vẫn thu 1.017.283/kỳ: OCB 50tr 0,99%/tháng trên gốc = 495.000, OCB 40tr 0,99% = 396.000, OCB 10.612.000 1,19% = 126.283, VNVC Q7 0%;
+ * (2) VPBank chốt kỳ theo NGÀY HẠCH TOÁN: 2.830.419 quẹt ngày 19–20/10 (hạch toán 21–22/10) nằm trong sao kê này, còn app lọc theo ngày giao dịch nên xếp vào kỳ trước.
+ * Cách sửa: bật lại lãi trả góp đúng theo sao kê, đặt đúng kỳ góp, ngày chốt 20 / hạn 07, và chốt số phải trả kỳ này bằng số sao kê (stmtOverride, chỉ áp dụng cho kỳ chốt 20/11/2026). */(function(){let n=0;
+function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.installments)){if(n<40)setTimeout(run,1500);return}
+ if(db._vpFix1204)return;let ch=0;const set=(o,k,v)=>{if(o[k]!==v){o[k]=v;ch++}};
+ const cards=db.accounts.filter(x=>x&&x.type==='credit'&&!x.demo&&/\bvp/i.test(x.name||''));
+ const near=(a,b)=>Math.abs((+a||0)-b)<1000;
+ // [kỳ góp/tháng, gốc ban đầu, số kỳ, lãi %/tháng trên gốc ban đầu, tháng sao kê có kỳ 1]
+ const SPEC=[[2083333.33,50000000,24,0.99,'2026-04'],[1666666.67,40000000,24,0.99,'2026-04'],[884333.33,10612000,12,1.19,'2026-05'],[600000,3600000,6,0,'2026-10']];
+ let card=null,hit=0;
+ cards.forEach(c=>{const L=db.installments.filter(i=>i&&i.card===c.id);const h=SPEC.filter(s=>L.some(i=>near(i.per,s[0]))).length;if(h>hit){hit=h;card=c}});
+ if(!card&&cards.length===1)card=cards[0];
+ if(!card){if(n<40)setTimeout(run,15000);return}
+ set(card,'stDay',20);set(card,'dueDay',7);if(card.instFeeMonthly){card.instFeeMonthly=0;ch++}
+ const L=db.installments.filter(i=>i&&i.card===card.id);
+ SPEC.forEach(s=>{const it=L.find(i=>near(i.per,s[0]));if(!it)return;
+   set(it,'per',s[0]);set(it,'total',s[1]);set(it,'term',s[2]);set(it,'startStmt',s[4]);
+   set(it,'rateMode',s[3]?'flat':'none');set(it,'rate',s[3]);set(it,'feeMode','none');set(it,'fee',0);if(it.settled){delete it.settled;ch++}});
+ L.forEach(i=>{try{instSync(i)}catch(e){}});
+ set(card,'stmtOverride',20318034);set(card,'stmtOverrideKey','2026-11-20');
+ db._vpFix1204=1;ch++;
+ if(ch){try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}}}
+setTimeout(run,3400)})();</script>
 <script>/* Gỡ dữ liệu hoàn tiền thẻ (tính năng đã bỏ 18/11/2026): xoá các trường hoàn tiền trên thẻ và giao dịch, chạy đến khi sạch */(function(){const AF=['cashback','cbHist','cbOpen','cbWd','_cbSeedVP','_cbSeedVP2','_cbSeedVPopen','_cbSeedVIB','_cbSeedVIBpol','_cbSeedVIBopen'];let n=0;
 function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<40)setTimeout(run,1500);return}let ch=0;
  db.accounts.forEach(a=>{if(!a)return;AF.forEach(k=>{if(k in a){delete a[k];ch++}})});
