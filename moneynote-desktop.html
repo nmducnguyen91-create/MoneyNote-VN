@@ -8392,6 +8392,27 @@ function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)|
  db._vpFix1204=1;ch++;
  if(ch){try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}}}
 setTimeout(run,3400)})();</script>
+<script>/* Đối chiếu thẻ Lion, hạn thanh toán 30/11/2026 (sửa 04/12/2026): số phải trả thật = 8.116.667 = đúng tổng 4 kỳ góp
+ * 3.660.000 (×10, kỳ 8) + 1.910.000 ×2 (×24, kỳ 6) + 636.667 (×24, kỳ 6). App chỉ đòi gần 5tr → có kỳ góp không vào sao kê.
+ * Cách sửa: đặt lại 4 khoản góp theo app Lion (gỡ cờ đã tất toán, đúng số kỳ/gốc/kỳ bắt đầu) và chốt số phải trả của kỳ có hạn 30/11 = 8.116.667 (stmtOverride, chỉ cho kỳ chốt tháng 11/2026). */(function(){let n=0;
+function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.installments)){if(n<40)setTimeout(run,1500);return}
+ if(db._lionFix1204)return;let ch=0;const set=(o,k,v)=>{if(o[k]!==v){o[k]=v;ch++}};
+ const a=db.accounts.find(x=>x&&x.id==='ac_lion')||db.accounts.find(x=>x&&x.type==='credit'&&!x.demo&&/lion/i.test(x.name||''));
+ if(!a){if(n<40)setTimeout(run,15000);return}
+ const L=db.installments.filter(i=>i&&i.card===a.id);
+ const near=(v,b)=>Math.abs((+v||0)-b)<1000;
+ const a10=L.find(i=>near(i.per,3660000));
+ const b=L.filter(i=>near(i.per,1910000));
+ const c=L.find(i=>near(i.per,636667));
+ if(a10){set(a10,'per',3660000);set(a10,'term',10);set(a10,'total',36600000);set(a10,'startStmt','2026-04');if(a10.settled){delete a10.settled;ch++}}
+ b.forEach(i=>{set(i,'per',1910000);set(i,'term',24);set(i,'total',45840000);set(i,'startStmt','2026-06');if(i.settled){delete i.settled;ch++}});
+ if(c){set(c,'per',636667);set(c,'term',24);set(c,'total',15280008);set(c,'startStmt','2026-06');if(c.settled){delete c.settled;ch++}}
+ L.forEach(i=>{try{instSync(i)}catch(e){}});
+ let cs='';try{cs=cardStmtClosed(a).closeStr}catch(e){}
+ if(cs.slice(0,7)==='2026-11'){set(a,'stmtOverride',8116667);set(a,'stmtOverrideKey',cs)}
+ db._lionFix1204=1;ch++;
+ if(ch){try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}}}
+setTimeout(run,3600)})();</script>
 <script>/* Gỡ dữ liệu hoàn tiền thẻ (tính năng đã bỏ 18/11/2026): xoá các trường hoàn tiền trên thẻ và giao dịch, chạy đến khi sạch */(function(){const AF=['cashback','cbHist','cbOpen','cbWd','_cbSeedVP','_cbSeedVP2','_cbSeedVPopen','_cbSeedVIB','_cbSeedVIBpol','_cbSeedVIBopen'];let n=0;
 function run(){n++;if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<40)setTimeout(run,1500);return}let ch=0;
  db.accounts.forEach(a=>{if(!a)return;AF.forEach(k=>{if(k in a){delete a[k];ch++}})});
