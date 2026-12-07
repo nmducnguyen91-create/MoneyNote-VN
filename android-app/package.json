@@ -1,0 +1,23 @@
+{
+  "name": "moneynote-vn-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Đóng gói MoneyNote VN thành ứng dụng Android (APK) bằng Capacitor",
+  "type": "module",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.mjs",
+    "add-android": "npx cap add android",
+    "sync": "npm run copy-web && npx cap sync android",
+    "icons": "npx capacitor-assets generate --android --iconBackgroundColor '#16314d' --splashBackgroundColor '#17304d'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0"
+  }
+}
