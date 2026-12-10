@@ -13,4 +13,6 @@ Sổ quản lý thu chi cá nhân — PWA chạy trên điện thoại và trìn
 3. Firebase Console › Authentication › Settings › Authorized domains: thêm `<tên-bạn>.github.io`.
 4. Mở `https://<tên-bạn>.github.io/<tên-repo>/` trên điện thoại › Chia sẻ › Thêm vào MH chính.
 
+Bản cài Android (APK): xem [android-app/README.md](android-app/README.md).
+
 Dữ liệu đồng bộ qua Firebase, dùng chung với FinTrack khi đăng nhập cùng tài khoản.

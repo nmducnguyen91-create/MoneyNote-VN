@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng "trash" lấy từ bộ icon SVG của app (moneynote.html, _ip) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M 3,6 L 5,6 L 21,6" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M 19,6 l 0,14 a 2,2 0 0,1 -2,2 L 7,22 a 2,2 0 0,1 -2,-2 L 5,6 m 3,0 L 8,4 a 2,2 0 0,1 2,-2 l 4,0 a 2,2 0 0,1 2,2 l 0,2" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>

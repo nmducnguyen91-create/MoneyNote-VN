@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add_out" android:enabled="true" android:icon="@drawable/ic_sc_out"
+        android:shortcutShortLabel="@string/sc_out" android:shortcutLongLabel="@string/sc_out">
+        <intent android:action="vn.moneynote.app.ACTION_ADD_OUT"
+            android:targetPackage="vn.moneynote.app" android:targetClass="vn.moneynote.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="add_in" android:enabled="true" android:icon="@drawable/ic_sc_in"
+        android:shortcutShortLabel="@string/sc_in" android:shortcutLongLabel="@string/sc_in">
+        <intent android:action="vn.moneynote.app.ACTION_ADD_IN"
+            android:targetPackage="vn.moneynote.app" android:targetClass="vn.moneynote.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:enabled="true" android:icon="@drawable/ic_sc_scan"
+        android:shortcutShortLabel="@string/sc_scan" android:shortcutLongLabel="@string/sc_scan">
+        <intent android:action="vn.moneynote.app.ACTION_SCAN"
+            android:targetPackage="vn.moneynote.app" android:targetClass="vn.moneynote.app.MainActivity" />
+    </shortcut>
+</shortcuts>

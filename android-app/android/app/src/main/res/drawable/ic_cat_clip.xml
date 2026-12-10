@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng "clip" lấy từ bộ icon SVG của app (moneynote.html, _ip) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M 21.44,11.05 l -9.19,9.19 a 6.00334,6.00334 0 0,1 -8.49,-8.49 l 9.19,-9.19 a 4.00222,4.00222 0 0,1 5.66,5.66 l -9.2,9.19 a 2.00111,2.00111 0 0,1 -2.83,-2.83 l 8.49,-8.48" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>
