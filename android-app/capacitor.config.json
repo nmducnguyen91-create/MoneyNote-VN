@@ -1,6 +1,6 @@
 {
   "appId": "vn.moneynote.app",
-  "appName": "MoneyNote VN",
+  "appName": "MoneyNote",
   "webDir": "www",
   "android": {
     "backgroundColor": "#17304d"

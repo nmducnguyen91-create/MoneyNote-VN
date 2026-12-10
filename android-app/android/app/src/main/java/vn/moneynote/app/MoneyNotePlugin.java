@@ -204,7 +204,7 @@ public class MoneyNotePlugin extends Plugin {
 
     @PluginMethod
     public void notifyNow(PluginCall call) {
-        Notifs.post(getContext(), Notifs.CH_REMIND, call.getInt("id", 4200), call.getString("title", "MoneyNote VN"),
+        Notifs.post(getContext(), Notifs.CH_REMIND, call.getInt("id", 4200), call.getString("title", "MoneyNote"),
             call.getString("body", ""), call.getString("action", "open"));
         call.resolve();
     }

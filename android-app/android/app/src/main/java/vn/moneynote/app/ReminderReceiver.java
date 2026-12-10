@@ -37,7 +37,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         Intent i = new Intent(c, ReminderReceiver.class);
         i.setAction(ACTION_FIRE);
         i.putExtra("id", r.optInt("id"));
-        i.putExtra("title", r.optString("title", "MoneyNote VN"));
+        i.putExtra("title", r.optString("title", "MoneyNote"));
         i.putExtra("body", r.optString("body", ""));
         i.putExtra("act", r.optString("action", "open"));
         return PendingIntent.getBroadcast(c, r.optInt("id"), i, flags | PendingIntent.FLAG_IMMUTABLE);
