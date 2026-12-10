@@ -2270,11 +2270,17 @@ html body.dark [style*="color:var(--navy)"]{color:#a8c8ec!important}
       <button class="type-btn expense active" id="dk-payable" onclick="setDebtKind('payable')">Phải trả</button>
       <button class="type-btn income" id="dk-receivable" onclick="setDebtKind('receivable')">Phải thu</button>
     </div>
-    <div class="form-group"><label class="form-label">Tên khoản nợ *</label><input class="form-input" id="d-name" placeholder="Vay mua nhà, cho A mượn..."></div>
+    <div class="form-group"><label class="form-label">Cách trả</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--light);border-radius:12px;padding:4px">
+        <button type="button" id="dm-flex" onclick="setDebtMode('flex')" style="min-height:40px;border:none;border-radius:9px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer">Linh hoạt</button>
+        <button type="button" id="dm-sched" onclick="setDebtMode('sched')" style="min-height:40px;border:none;border-radius:9px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer">Theo kỳ · có lãi</button>
+      </div>
+      <div id="dm-hint" style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45"></div></div>
+    <div class="form-group"><label class="form-label">Tên khoản nợ *</label><input class="form-input" id="d-name" placeholder="Mượn chị Hai, cho A mượn, vay mua nhà..."></div>
     <div class="fg-2col form-group">
       <div><label class="form-label" id="d-party-label">Chủ nợ / Đối tượng</label><input class="form-input" id="d-party" placeholder="Ngân hàng, tên..."></div>
       <div><label class="form-label">Loại</label>
-      <select class="form-input form-select" id="d-type">
+      <select class="form-input form-select" id="d-type" onchange="if(this.value==='personal')setDebtMode('flex');else if(this.value==='bank')setDebtMode('sched')">
         <option value="bank">Ngân hàng</option>
         <option value="card">Thẻ tín dụng</option>
         <option value="personal">Cá nhân</option>
@@ -2287,21 +2293,25 @@ html body.dark [style*="color:var(--navy)"]{color:#a8c8ec!important}
       <div><label class="form-label">Còn lại (đ)</label>
       <input class="form-input money-input" type="text" inputmode="numeric" id="d-remaining" placeholder="100.000.000"><div class="money-display" id="d-remaining-display"></div></div>
     </div>
+    <div id="d-sched">
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" class="form-group">
       <div><label class="form-label">Lãi %/năm</label><input class="form-input" type="number" id="d-rate" step="any" placeholder="8.5"></div>
-      <div><label class="form-label">Trả góp (kỳ)</label><input class="form-input" type="number" id="d-term" min="0" placeholder="24"></div>
+      <div><label class="form-label">Số kỳ</label><input class="form-input" type="number" id="d-term" min="0" placeholder="24"></div>
       <div><label class="form-label">Đã trả (kỳ)</label><input class="form-input" type="number" id="d-paid" min="0" placeholder="0"></div>
     </div>
-    <div class="fg-2col form-group">
-      <div><label class="form-label">Trả mỗi kỳ (đ)</label>
+    <div class="form-group"><label class="form-label">Trả mỗi kỳ (đ)</label>
       <input class="form-input money-input" type="text" inputmode="numeric" id="d-monthly" placeholder="5.000.000" oninput="debtFeeSync()"><div class="money-display" id="d-monthly-display"></div></div>
-      <div><label class="form-label">Ngày bắt đầu</label><input class="form-input" type="date" id="d-start"></div>
-    </div>
     <div class="fg-2col form-group">
       <div><label class="form-label">Phí</label><select class="form-input form-select" id="d-feemode" onchange="debtFeeSync()"><option value="none">Không phí</option><option value="once">Một lần · kỳ đầu</option><option value="split">Chia đều các kỳ</option><option value="fixed">Cố định mỗi kỳ</option></select></div>
       <div id="d-fee-wrap"><label class="form-label" id="d-fee-label">Tổng phí (đ)</label><input class="form-input money-input" type="text" inputmode="numeric" id="d-fee" placeholder="0" oninput="debtFeeSync()"></div>
     </div>
     <div id="d-fee-preview" style="font-size:13px;color:var(--muted);line-height:1.6;margin:-4px 0 12px"></div>
+    </div>
+    <div class="fg-2col form-group">
+      <div><label class="form-label" id="d-start-label">Ngày bắt đầu</label><input class="form-input" type="date" id="d-start"></div>
+      <div id="d-due-wrap"><label class="form-label">Hẹn trả <span style="font-weight:400;color:var(--muted)">(tuỳ chọn)</span></label><input class="form-input" type="date" id="d-due"></div>
+    </div>
+    <div class="form-group" id="d-flexrate-wrap" style="display:none"><label class="form-label">Lãi %/năm <span style="font-weight:400;color:var(--muted)">(bỏ trống nếu không lãi)</span></label><input class="form-input" type="number" id="d-flexrate" step="any" min="0" placeholder="VD 12"></div>
     <div class="form-group" id="d-acct-wrap"><label class="form-label">Liên kết tài khoản / thẻ</label>
       <select class="form-input form-select" id="d-acct"><option value="">— Không liên kết —</option></select></div>
     <div class="form-group"><label class="form-label">Ghi chú</label><input class="form-input" id="d-note" placeholder="Ghi chú thêm..."></div>
@@ -4025,18 +4035,29 @@ function renderDebts(){
     }
     const principalLine=d.principal?`<div style="font-size:11px;color:var(--muted);margin-top:2px">Gốc ${fmtK(d.principal)} · còn ${fmtK(d.remaining)}</div>`:'';
     if(d.settled){
-      const sInfo=`<div style="margin-top:8px;background:var(--sbg);border:1px solid var(--sbdr,#c8e6c9);border-radius:8px;padding:8px 10px;font-size:11px"><div style="font-weight:700;color:var(--green);margin-bottom:2px">Đã tất toán trước hạn${d.settleDate?' · '+fmtDMY(d.settleDate):''}</div><div style="color:var(--muted)">Số tiền tất toán: <b>${fmtK(d.settleAmount||0)}</b>${d.settleFee?` · Lãi/phí: <b>${fmtK(d.settleFee)}</b>`:''}</div></div>`;
+      const sInfo=`<div style="margin-top:8px;background:var(--sbg);border:1px solid var(--sbdr,#c8e6c9);border-radius:8px;padding:8px 10px;font-size:11px"><div style="font-weight:700;color:var(--green);margin-bottom:2px">${d.mode==='flex'?(isRecv?'Đã thu đủ':'Đã trả xong'):'Đã tất toán trước hạn'}${d.settleDate?' · '+fmtDMY(d.settleDate):''}</div><div style="color:var(--muted)">${d.mode==='flex'?'Lần cuối':'Số tiền tất toán'}: <b>${fmtK(d.settleAmount||0)}</b>${d.settleFee?` · Lãi/phí: <b>${fmtK(d.settleFee)}</b>`:''}</div></div>`;
       return`<div style="padding:12px 14px;border-bottom:1px solid var(--line,#f2f4f9);opacity:.85" data-swipe-edit="openDebtForm(${i})" data-swipe-del="deleteDebt(${i})"><div style="display:flex;gap:10px;align-items:flex-start"><div class="tx-icon" style="background:var(--light);color:var(--muted)">${icon}</div><div style="flex:1;min-width:0"><div class="tx-name">${d.name||'Khoản nợ'}</div><div class="tx-sub">${sub.join(' · ')}</div></div></div>${sInfo}</div>`;
     }
+    const flex=d.mode==='flex';if(d.dueDate){const od=!d.settled&&d.dueDate<today();sub.push('<span style="'+(od?'color:var(--red);font-weight:700':'')+'">'+(od?'Quá hẹn ':'Hẹn ')+fmtDMY(d.dueDate)+'</span>')}
     const canPay=d.term>0?(d.paid||0)<d.term:(+d.remaining||0)>0;
-    const payBtn=canPay?`<button onclick="payDebtPeriod(${i})" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer">${isRecv?'+ Ghi thu 1 kỳ':'+ Ghi trả 1 kỳ'}</button>`:'';
-    const settleBtn=(!isRecv&&(+d.remaining||0)>0)?`<button onclick="openSettle(${i})" style="background:#fff;color:var(--green);border:1px solid var(--green);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer">✓ Tất toán</button>`:'';
+    const payBtn=flex&&canPay?`<button onclick="payDebtPart(${i})" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer">${isRecv?'+ Ghi đã thu':'+ Ghi đã trả'}</button>`:canPay?`<button onclick="payDebtPeriod(${i})" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer">${isRecv?'+ Ghi thu 1 kỳ':'+ Ghi trả 1 kỳ'}</button>`:'';
+    const settleBtn=(!flex&&!isRecv&&(+d.remaining||0)>0)?`<button onclick="openSettle(${i})" style="background:#fff;color:var(--green);border:1px solid var(--green);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer">✓ Tất toán</button>`:'';
     return`<div style="padding:12px 14px;border-bottom:1px solid var(--line,#f2f4f9)" data-swipe-edit="openDebtForm(${i})" data-swipe-del="deleteDebt(${i})"><div style="display:flex;gap:10px;align-items:flex-start"><div class="tx-icon" style="background:${isRecv?'#e8f5e9':'#fdecea'};color:${isRecv?'#1c7947':'#b03a2e'}">${icon}</div><div style="flex:1;min-width:0"><div class="tx-name">${d.name||'Khoản nợ'}</div><div class="tx-sub">${sub.join(' · ')}</div>${principalLine}</div><div style="text-align:right"><div class="tx-amt" style="color:${col}">${fmtK(d.remaining)}</div>${d.monthlyPayment?`<div style="font-size:11px;color:var(--muted)">${fmtK(d.monthlyPayment)}/kỳ</div>`:''}</div></div>${progress}${(settleBtn||payBtn)?`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:9px;align-items:center">${settleBtn}${payBtn}</div>`:''}</div>`;
   }).join('');
 }
 function filterDebt(el,f){document.querySelectorAll('#debt-chips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');debtFilter=f;renderDebts()}
 function filterDebtSel(f){debtFilter=f;renderDebts()}
-function setDebtKind(k){debtKind=k;document.getElementById('dk-payable').className='type-btn expense'+(k==='payable'?' active':'');document.getElementById('dk-receivable').className='type-btn income'+(k==='receivable'?' active':'');const pl=document.getElementById('d-party-label');if(pl)pl.textContent=k==='receivable'?'Người nợ mình':'Chủ nợ / Đơn vị'}
+function setDebtKind(k){debtKind=k;setTimeout(()=>{if(document.getElementById('dm-flex'))setDebtMode(debtMode)},0);document.getElementById('dk-payable').className='type-btn expense'+(k==='payable'?' active':'');document.getElementById('dk-receivable').className='type-btn income'+(k==='receivable'?' active':'');const pl=document.getElementById('d-party-label');if(pl)pl.textContent=k==='receivable'?'Người nợ mình':'Chủ nợ / Đơn vị'}
+let debtMode='sched';
+function setDebtMode(m){debtMode=m;const on=(id,a)=>{const b=document.getElementById(id);if(!b)return;b.style.background=a?'var(--card)':'transparent';b.style.color=a?'var(--navy)':'var(--muted)';b.style.boxShadow=a?'0 1px 3px rgba(0,0,0,.12)':'none'};on('dm-flex',m==='flex');on('dm-sched',m==='sched');
+ const s=document.getElementById('d-sched');if(s)s.style.display=m==='flex'?'none':'';const dw=document.getElementById('d-due-wrap');if(dw)dw.style.display=m==='flex'?'':'none';
+ const r=debtKind==='receivable';const sl=document.getElementById('d-start-label');if(sl)sl.textContent=m==='flex'?(r?'Ngày cho mượn':'Ngày mượn'):'Ngày bắt đầu';
+ const hn=document.getElementById('dm-hint');if(hn)hn.textContent=m==='flex'?(r?'Người thân, bạn bè mượn — không lãi, trả lúc nào ghi lúc đó.':'Mượn người thân, bạn bè — không lãi, trả dần bao nhiêu ghi bấy nhiêu.'):'Vay ngân hàng, trả góp — có số kỳ, tiền mỗi kỳ và lãi suất.'}
+function payDebtPart(i){const d=db.debts[i];if(!d)return;const r=d.kind==='receivable';const rem=+d.remaining||0;
+ const v=prompt((r?'Số tiền đã thu':'Số tiền đã trả')+' (còn '+fmtK(rem)+'):',String(rem));if(v==null)return;const amt=Math.min(rem,Math.round(+String(v).replace(/[^\d]/g,'')||0));if(!amt){toast('Chưa nhập số tiền');return}
+ d.remaining=rem-amt;d.lastPayDate=today();if(!d.remaining){d.settled=true;d.settleDate=today();d.settleAmount=amt}
+ db.transactions.push({id:Date.now(),amount:amt,desc:(r?'Thu nợ · ':'Trả nợ · ')+(d.name||'Khoản nợ')+(d.party?' ('+d.party+')':''),category:'Trả nợ',group:'personal',flow:r?'in':'out',date:today(),account:(()=>{const a=d.acct?acctById(d.acct):null;return (a&&a.type!=='credit')?a.id:'cash'})()});
+ save();renderAll();renderDebts();toast(d.remaining?(r?'Đã ghi thu ':'Đã ghi trả ')+fmtK(amt)+' · còn '+fmtK(d.remaining):(r?'Đã thu đủ ✓':'Đã trả xong ✓'))}
 function payDebtPeriod(i){
   const d=db.debts[i];if(!d)return;
   const _mo=today().slice(0,7);
@@ -4052,6 +4073,7 @@ function payDebtPeriod(i){
   toast(d.kind==='receivable'?'Đã ghi thu 1 kỳ ✓':'Đã ghi trả 1 kỳ ✓');
 }
 function openDebtForm(idx){
+  setTimeout(()=>{const d0=editDebtIdx!=null?db.debts[editDebtIdx]:{};const m=d0.mode||((d0.term||d0.monthlyPayment||d0.rate)?'sched':(editDebtIdx!=null||debtKind==='receivable'?'flex':'sched'));const dd=document.getElementById('d-due');if(dd)dd.value=d0.dueDate||'';setDebtMode(m)},0);
   editDebtIdx=(typeof idx==='number')?idx:null;
   document.getElementById('debt-modal').classList.add('open');
   const d=editDebtIdx!=null?db.debts[editDebtIdx]:{};
@@ -4084,8 +4106,10 @@ function saveDebt(){
   const name=document.getElementById('d-name').value.trim();if(!name){warnField('d-name','Nhập tên khoản nợ');return}
   let remaining=getMoneyVal('d-remaining');const principal=getMoneyVal('d-principal');
   if(!remaining&&principal)remaining=principal;
-  const obj={kind:debtKind,name,party:document.getElementById('d-party').value.trim(),type:document.getElementById('d-type').value,acct:document.getElementById('d-acct').value||'',principal,remaining,monthlyPayment:getMoneyVal('d-monthly'),rate:parseFloat(document.getElementById('d-rate').value)||0,term:parseInt(document.getElementById('d-term').value)||0,paid:parseInt(document.getElementById('d-paid').value)||0,startDate:document.getElementById('d-start').value,note:document.getElementById('d-note').value};
+  const fl=debtMode==='flex';
+  const obj={mode:debtMode,dueDate:fl?(document.getElementById('d-due').value||''):'',kind:debtKind,name,party:document.getElementById('d-party').value.trim(),type:document.getElementById('d-type').value,acct:document.getElementById('d-acct').value||'',principal,remaining,monthlyPayment:getMoneyVal('d-monthly'),rate:parseFloat(document.getElementById('d-rate').value)||0,term:parseInt(document.getElementById('d-term').value)||0,paid:parseInt(document.getElementById('d-paid').value)||0,startDate:document.getElementById('d-start').value,note:document.getElementById('d-note').value};
   {const fm=document.getElementById('d-feemode');if(fm){const fv=fm.value==='none'?0:getMoneyVal('d-fee');obj.feeMode=fv?fm.value:'none';obj.fee=fv}}
+  if(fl){obj.rate=0;obj.term=0;obj.paid=0;obj.monthlyPayment=0;obj.feeMode='none';obj.fee=0}
   db.debts=db.debts||[];
   if(editDebtIdx!=null)db.debts[editDebtIdx]={...db.debts[editDebtIdx],...obj};else db.debts.push(obj);
   const nConv=convertCardDebts();
