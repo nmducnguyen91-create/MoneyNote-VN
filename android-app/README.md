@@ -37,6 +37,19 @@ Có đủ secret → build bản release đã ký cố định. Chưa có → bu
 - `scripts/apk-shim.js` được chèn vào các trang HTML trong APK: nút *Xuất CSV*, *Sao lưu JSON*, *Chia sẻ báo cáo* sẽ mở bảng chia sẻ của Android (lưu vào Drive, Tải xuống, gửi Zalo...) vì WebView không tải file trực tiếp được.
 - Service worker được thay bằng bản rỗng (file đã nằm sẵn trong máy, không cần cache). Muốn cập nhật giao diện thì cài APK mới.
 
+## Tính năng riêng của bản Android
+
+Phần native nằm ở `android/app/src/main/java/vn/moneynote/app/`, phần giao diện ở `scripts/apk-native.js` (chỉ nạp trong APK, bản web/desktop không đổi). Bật/tắt ở **Cài đặt › Dữ liệu › Tính năng bản Android**.
+
+| Tính năng | Cách hoạt động |
+|---|---|
+| Tự ghi giao dịch từ thông báo | `BankNotificationListener` đọc thông báo biến động số dư của app ngân hàng, ví điện tử, Gmail/Outlook (bỏ qua OTP, khuyến mãi, app chat). Giao dịch chờ trong máy; mở app sẽ hiện từng khoản trong ô chat để bấm **Lưu** (gợi ý danh mục, tài khoản, cảnh báo trùng). Cần cấp quyền *Truy cập thông báo*; Android 13+ với app cài ngoài CH Play phải bật *Cho phép cài đặt bị hạn chế* trong Thông tin ứng dụng trước. |
+| Nhắc lịch | Hạn thẻ tín dụng, hạn trả nợ (tuỳ chọn cả khoản định kỳ), nhắc việc trong chat: nhắc 8:00 trước N ngày và đúng ngày. Dùng AlarmManager nên chạy cả khi app đóng, tự đặt lại sau khi khởi động máy. Cảnh báo ngân sách khi đạt 85% / 100%. |
+| Widget | **Nhập nhanh**: bàn phím có máy tính (+ − × ÷ =), tab Khoản chi / Khoản thu / Vay-Nợ, 4 danh mục hay dùng, chọn tài khoản/thẻ, Lưu ngay trên màn hình chính (khoản được ghi vào sổ khi app mở). **Số dư**: số dư, chi hôm nay/tháng, hạn gần nhất. |
+| Lối tắt | Nhấn giữ biểu tượng app: Thêm chi, Thêm thu, Chụp hoá đơn. |
+| Chụp hoá đơn | Chụp/chọn ảnh → ML Kit đọc chữ ngay trên máy → điền số tiền (ưu tiên dòng "Tổng thanh toán"), tên cửa hàng, ngày → ảnh đính kèm giao dịch (lưu trong máy, tx có `receipt:1`). |
+| Sao lưu | Tự lưu JSON mỗi ngày vào *Tải xuống/MoneyNote* (giữ 14 bản), nút gửi lên Google Drive qua bảng chia sẻ. |
+
 ## Build trên máy tính (tuỳ chọn)
 
 Cần Node 24+, JDK 21, Android SDK (Android Studio).
