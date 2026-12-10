@@ -160,6 +160,14 @@
     if (ch) { try { save(); } catch (e) { } }
     return L;
   }
+  // Tên ngắn cho nút trên widget: "Thẻ VP Bank" → "VP", "Tiền mặt" giữ nguyên
+  function shortName(n, t) {
+    var s = String(n || '').replace(/^(thẻ|the|tài khoản|tai khoan|tk|ví|vi)\s+/i, '').replace(/\s+(bank|ngân hàng)$/i, '').trim();
+    var AB = { vietcombank: 'VCB', techcombank: 'TCB', vietinbank: 'VietinBank', sacombank: 'STB', agribank: 'Agribank', vpbank: 'VP', mbbank: 'MB', tpbank: 'TPB', hdbank: 'HDB' };
+    var k = s.toLowerCase().replace(/\s+/g, ''); if (AB[k]) s = AB[k];
+    if (!s) s = String(n || '');
+    return s.length > 9 ? s.slice(0, 8) + '…' : s;
+  }
   function accts() {
     var since = iso(new Date(Date.now() - 60 * 864e5)), cnt = {};
     (db.transactions || []).forEach(function (t) { if (t && t.account && t.date >= since) cnt[t.account] = (cnt[t.account] || 0) + 1; });
@@ -167,7 +175,7 @@
     return (db.accounts || []).filter(function (a) { return a && !a.hidden && !a.archived; }).map(function (a) {
       var b = 0; try { b = a.type === 'credit' ? (a.limit ? a.limit - cardDebt(a) : -cardDebt(a)) : acctBalance(a); } catch (e) { try { b = acctBalance(a); } catch (x) { } }
       return { id: a.id, n: a.name, t: a.type || '', b: Math.round(b || 0), s: (cnt[a.id] || 0) + (a.id === main ? 1000 : 0) };
-    }).sort(function (x, y) { return y.s - x.s; }).map(function (a) { return { id: a.id, n: a.name, t: a.t, b: a.b }; });
+    }).sort(function (x, y) { return y.s - x.s; }).slice(0, 5).map(function (a) { return { id: a.id, n: a.n, s: shortName(a.n, a.t), t: a.t, b: a.b }; });
   }
   var lastW = '', lastKp = '';
   function pushWidgets() {

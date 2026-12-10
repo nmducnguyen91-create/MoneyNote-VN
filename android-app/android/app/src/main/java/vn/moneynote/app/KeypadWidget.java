@@ -28,9 +28,12 @@ public class KeypadWidget extends AppWidgetProvider {
     private static final int[] CAT_IDS = { R.id.c0, R.id.c1, R.id.c2, R.id.c3 };
     private static final int[] CAT_ICON = { R.id.ci0, R.id.ci1, R.id.ci2, R.id.ci3 };
     private static final int[] CAT_LBL = { R.id.cl0, R.id.cl1, R.id.cl2, R.id.cl3 };
-    private static final String[] KEYS = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "dot", "del", "clr", "save", "acct", "+", "-", "*", "/", "eq" };
+    private static final int[] ACC_IDS = { R.id.acc0, R.id.acc1, R.id.acc2, R.id.acc3, R.id.acc4 };
+    private static final int[] ACC_IC = { R.id.acci0, R.id.acci1, R.id.acci2, R.id.acci3, R.id.acci4 };
+    private static final int[] ACC_LBL = { R.id.accl0, R.id.accl1, R.id.accl2, R.id.accl3, R.id.accl4 };
+    private static final String[] KEYS = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "dot", "del", "clr", "save", "+", "-", "*", "/", "eq" };
     private static final int[] KEY_IDS = { R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4, R.id.k5, R.id.k6, R.id.k7, R.id.k8, R.id.k9,
-        R.id.k000, R.id.kdot, R.id.kdel, R.id.kclr, R.id.ksave, R.id.w_acct,
+        R.id.k000, R.id.kdot, R.id.kdel, R.id.kclr, R.id.ksave,
         R.id.kadd, R.id.ksub, R.id.kmul, R.id.kdiv, R.id.keq };
 
     @Override
@@ -183,31 +186,44 @@ public class KeypadWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(CAT_IDS[i], press(c, "cat:" + i, 50 + i));
         }
 
+        // Tài khoản / thẻ: tối đa 5 nút, nút đang chọn tô navy
         JSONArray accts = d.optJSONArray("accts");
-        int ai = p.getInt("kp_acct", 0);
-        JSONObject a = accts == null ? null : accts.optJSONObject(accts.length() == 0 ? 0 : ai % accts.length());
-        if (a != null) {
-            long bal = a.optLong("b") - pendingFor(c, a.optString("id"));
-            boolean card = "credit".equals(a.optString("t"));
-            int n = accts.length();
-            v.setImageViewResource(R.id.a_icon, card ? R.drawable.ic_cat_card : "cash".equals(a.optString("t")) ? R.drawable.ic_cat_wallet : R.drawable.ic_cat_bank);
-            v.setTextViewText(R.id.a_name, a.optString("n"));
-            v.setTextViewText(R.id.a_bal, (card ? "Còn hạn mức " : "Số dư ") + (bal < 0 ? "−" : "") + fmt(Math.abs(bal)) + " đ" + (n > 1 ? "  ·  " + (ai % n + 1) + "/" + n : ""));
-        } else {
-            v.setTextViewText(R.id.a_name, "Mở app một lần");
-            v.setTextViewText(R.id.a_bal, "để tải ví & danh mục");
+        int na = accts == null ? 0 : Math.min(accts.length(), ACC_IDS.length);
+        int ai = na == 0 ? 0 : p.getInt("kp_acct", 0) % na;
+        for (int i = 0; i < ACC_IDS.length; i++) {
+            JSONObject a = i < na ? accts.optJSONObject(i) : null;
+            if (a == null) {
+                v.setViewVisibility(ACC_IDS[i], i == 0 && na == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+                if (i == 0 && na == 0) {
+                    v.setTextViewText(ACC_LBL[0], "Mở app để tải tài khoản");
+                    v.setViewVisibility(ACC_IC[0], android.view.View.GONE);
+                }
+                continue;
+            }
+            boolean sel = i == ai;
+            String t = a.optString("t");
+            v.setViewVisibility(ACC_IDS[i], android.view.View.VISIBLE);
+            v.setViewVisibility(ACC_IC[i], android.view.View.VISIBLE);
+            v.setImageViewResource(ACC_IC[i], "credit".equals(t) ? R.drawable.ic_cat_card : "cash".equals(t) ? R.drawable.ic_cat_wallet : R.drawable.ic_cat_bank);
+            v.setInt(ACC_IC[i], "setColorFilter", sel ? 0xFFFFFFFF : 0xFF1D4F7A);
+            v.setTextViewText(ACC_LBL[i], a.optString("s", a.optString("n")));
+            v.setTextColor(ACC_LBL[i], sel ? 0xFFFFFFFF : 0xFF14213A);
+            v.setInt(ACC_IDS[i], "setBackgroundResource", sel ? R.drawable.kp_acc_on : R.drawable.kp_acc_off);
+            v.setOnClickPendingIntent(ACC_IDS[i], press(c, "acct:" + i, 70 + i));
         }
         String ex = p.getString("kp_amt", "");
+        String status = p.getString("kp_status", "");
+        v.setTextColor(R.id.k_expr, status.startsWith("✓") ? 0xFF1E9E5A : status.isEmpty() ? 0xFF6B7A90 : 0xFFB03A2E);
         if (hasOp(ex)) {
+            v.setTextColor(R.id.k_expr, 0xFF6B7A90);
             v.setTextViewText(R.id.k_expr, pretty(ex));
             long res = amountOf(ex);
             v.setTextViewText(R.id.k_amt, "= " + (res < 0 ? "−" : "") + fmt(Math.abs(res)));
         } else {
-            v.setTextViewText(R.id.k_expr, "");
+            v.setTextViewText(R.id.k_expr, status);
             v.setTextViewText(R.id.k_amt, ex.isEmpty() ? "0" : pretty(ex));
         }
         v.setTextColor(R.id.k_amt, "in".equals(flow) ? 0xFF1E9E5A : 0xFF14213A);
-        v.setTextViewText(R.id.k_status, p.getString("kp_status", ""));
         for (int i = 0; i < KEYS.length; i++) v.setOnClickPendingIntent(KEY_IDS[i], press(c, KEYS[i], i));
         // "Xem thêm": mở thẳng form thêm giao dịch trong app (kèm số tiền đang gõ)
         Intent open = Notifs.openIntent(c, "in".equals(flow) ? "add_in" : "add_out");
@@ -216,18 +232,6 @@ public class KeypadWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.c_more, PendingIntent.getActivity(c, 5010, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
-    }
-
-    /** Tổng tiền các khoản đang chờ ghi của một ví (để số dư trên widget khớp ngay sau khi Lưu). */
-    private static long pendingFor(Context c, String acct) {
-        JSONArray q = queue(c);
-        long s = 0;
-        for (int i = 0; i < q.length(); i++) {
-            JSONObject o = q.optJSONObject(i);
-            if (o == null || !acct.equals(o.optString("account"))) continue;
-            s += "in".equals(o.optString("flow")) ? -o.optLong("amount") : o.optLong("amount");
-        }
-        return s;
     }
 
     static synchronized JSONArray queue(Context c) {
@@ -263,10 +267,8 @@ public class KeypadWidget extends AppWidgetProvider {
             e.putString("kp_flow", k.substring(4));
         } else if (k.startsWith("cat:")) {
             e.putInt("kp_cat_" + flow, Integer.parseInt(k.substring(4)));
-        } else if (k.equals("acct")) {
-            JSONArray accts = data(c).optJSONArray("accts");
-            int n = accts == null ? 0 : accts.length();
-            if (n > 0) e.putInt("kp_acct", (p.getInt("kp_acct", 0) + 1) % n);
+        } else if (k.startsWith("acct:")) {
+            e.putInt("kp_acct", Integer.parseInt(k.substring(5)));
         } else if (k.equals("del")) {
             e.putString("kp_amt", amt.isEmpty() ? "" : amt.substring(0, amt.length() - 1));
         } else if (k.equals("clr")) {
@@ -317,7 +319,8 @@ public class KeypadWidget extends AppWidgetProvider {
             return;
         }
         JSONArray accts = d.optJSONArray("accts");
-        JSONObject a = accts == null || accts.length() == 0 ? null : accts.optJSONObject(p.getInt("kp_acct", 0) % accts.length());
+        int na = accts == null ? 0 : Math.min(accts.length(), ACC_IDS.length);
+        JSONObject a = na == 0 ? null : accts.optJSONObject(p.getInt("kp_acct", 0) % na);
         try {
             JSONObject o = new JSONObject();
             o.put("id", "w" + System.currentTimeMillis());
@@ -340,7 +343,7 @@ public class KeypadWidget extends AppWidgetProvider {
             return;
         }
         String sign = "in".equals(flow) ? "+" : "−";
-        String msg = "✓ " + sign + fmt(v) + " · " + cat.optString("n");
+        String msg = "✓ " + sign + fmt(v) + " · " + cat.optString("n") + (a != null ? " · " + a.optString("s", a.optString("n")) : "");
         e.putString("kp_amt", "");
         e.putString("kp_status", msg);
         try {
