@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng "cart" lấy từ bộ icon SVG của app (moneynote.html, _ip) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M 10,21 A 1,1 0 0,1 9,22 A 1,1 0 0,1 8,21 A 1,1 0 0,1 9,20 A 1,1 0 0,1 10,21 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M 21,21 A 1,1 0 0,1 20,22 A 1,1 0 0,1 19,21 A 1,1 0 0,1 20,20 A 1,1 0 0,1 21,21 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M 1,1 l 4,0 l 2.68,13.39 a 2,2 0 0,0 2,1.61 l 9.72,0 a 2,2 0 0,0 2,-1.61 L 23,6 L 6,6" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>

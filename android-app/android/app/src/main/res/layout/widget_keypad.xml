@@ -10,29 +10,29 @@
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
         <LinearLayout android:id="@+id/c0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-            <TextView android:id="@+id/ci0" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:gravity="center" android:textSize="20sp"/>
+            <ImageView android:id="@+id/ci0" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
             <TextView android:id="@+id/cl0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/c1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-            <TextView android:id="@+id/ci1" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:gravity="center" android:textSize="20sp"/>
+            <ImageView android:id="@+id/ci1" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
             <TextView android:id="@+id/cl1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/c2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-            <TextView android:id="@+id/ci2" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:gravity="center" android:textSize="20sp"/>
+            <ImageView android:id="@+id/ci2" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
             <TextView android:id="@+id/cl2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/c3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-            <TextView android:id="@+id/ci3" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:gravity="center" android:textSize="20sp"/>
+            <ImageView android:id="@+id/ci3" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
             <TextView android:id="@+id/cl3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/c_more" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-            <TextView android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:gravity="center" android:text="→" android:textColor="#FF6B7A90" android:textSize="20sp"/>
+            <ImageView android:id="@+id/c_more_ic" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="11dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_arrow" android:tint="#FF6B7A90" android:contentDescription="Xem thêm"/>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center" android:maxLines="1" android:text="Xem thêm" android:textColor="#FF14213A" android:textSize="12sp"/>
         </LinearLayout>
     </LinearLayout>
     <!-- Chọn tài khoản / thẻ (chạm để đổi) -->
     <LinearLayout android:id="@+id/w_acct" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/kp_chip" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="6dp">
-        <TextView android:id="@+id/a_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="👛" android:textSize="20sp"/>
+        <ImageView android:id="@+id/a_icon" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/kp_acct_ic" android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/a_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="14sp" android:textStyle="bold"/>
             <TextView android:id="@+id/a_bal" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="#FF6B7A90" android:textSize="12sp"/>
@@ -48,7 +48,7 @@
             <TextView android:id="@+id/k8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_key" android:gravity="center" android:text="8" android:textColor="#FF14213A" android:textSize="20sp"/>
             <TextView android:id="@+id/k9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_key" android:gravity="center" android:text="9" android:textColor="#FF14213A" android:textSize="20sp"/>
             <TextView android:id="@+id/kdiv" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_op" android:gravity="center" android:text="÷" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
-            <TextView android:id="@+id/kdel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_key" android:gravity="center" android:text="⌫" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <ImageView android:id="@+id/kdel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_key" android:paddingTop="14dp" android:paddingBottom="14dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_backsp" android:tint="#FF14213A" android:contentDescription="Xoá"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
             <TextView android:id="@+id/k4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/kp_key" android:gravity="center" android:text="4" android:textColor="#FF14213A" android:textSize="20sp"/>

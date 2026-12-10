@@ -145,6 +145,12 @@ public class KeypadWidget extends AppWidgetProvider {
         return false;
     }
 
+    /** Icon vector cùng bộ SVG với app (res/drawable/ic_cat_<tên>.xml). */
+    private static int icon(Context c, String key) {
+        int id = c.getResources().getIdentifier("ic_cat_" + key.replaceAll("[^a-z0-9_]", ""), "drawable", c.getPackageName());
+        return id != 0 ? id : R.drawable.ic_cat_clip;
+    }
+
     static RemoteViews build(Context c) {
         SharedPreferences p = CaptureStore.prefs(c);
         JSONObject d = data(c);
@@ -157,17 +163,23 @@ public class KeypadWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(TAB_IDS[i], press(c, "tab:" + TABS[i], 40 + i));
         }
         JSONArray cats = list(d, flow);
+        // Màu giống app: chi đỏ, thu xanh lá, nợ xanh navy; danh mục đang chọn tô đặc, icon trắng
+        int fg = "in".equals(flow) ? 0xFF1C7947 : "debt".equals(flow) ? 0xFF1D4F7A : 0xFFB03A2E;
+        int bg = "in".equals(flow) ? R.drawable.kp_cat_in : "debt".equals(flow) ? R.drawable.kp_cat_debt : R.drawable.kp_cat_out;
+        int bgSel = "in".equals(flow) ? R.drawable.kp_cat_in_sel : "debt".equals(flow) ? R.drawable.kp_cat_debt_sel : R.drawable.kp_cat_out_sel;
         for (int i = 0; i < 4; i++) {
             JSONObject o = cats.optJSONObject(i);
             if (o == null) {
-                v.setTextViewText(CAT_ICON[i], "");
+                v.setImageViewResource(CAT_ICON[i], android.R.color.transparent);
                 v.setTextViewText(CAT_LBL[i], i == 0 && "debt".equals(flow) ? "Chưa có nợ" : "");
                 v.setInt(CAT_ICON[i], "setBackgroundResource", R.drawable.kp_cat);
                 continue;
             }
-            v.setTextViewText(CAT_ICON[i], o.optString("i", "•"));
+            boolean sel = i == cat;
+            v.setImageViewResource(CAT_ICON[i], icon(c, o.optString("k", "clip")));
+            v.setInt(CAT_ICON[i], "setColorFilter", sel ? 0xFFFFFFFF : fg);
             v.setTextViewText(CAT_LBL[i], o.optString("n"));
-            v.setInt(CAT_ICON[i], "setBackgroundResource", i == cat ? R.drawable.kp_cat_sel : R.drawable.kp_cat);
+            v.setInt(CAT_ICON[i], "setBackgroundResource", sel ? bgSel : bg);
             v.setOnClickPendingIntent(CAT_IDS[i], press(c, "cat:" + i, 50 + i));
         }
 
@@ -178,7 +190,7 @@ public class KeypadWidget extends AppWidgetProvider {
             long bal = a.optLong("b") - pendingFor(c, a.optString("id"));
             boolean card = "credit".equals(a.optString("t"));
             int n = accts.length();
-            v.setTextViewText(R.id.a_icon, card ? "💳" : "cash".equals(a.optString("t")) ? "💵" : "🏦");
+            v.setImageViewResource(R.id.a_icon, card ? R.drawable.ic_cat_card : "cash".equals(a.optString("t")) ? R.drawable.ic_cat_wallet : R.drawable.ic_cat_bank);
             v.setTextViewText(R.id.a_name, a.optString("n"));
             v.setTextViewText(R.id.a_bal, (card ? "Còn hạn mức " : "Số dư ") + (bal < 0 ? "−" : "") + fmt(Math.abs(bal)) + " đ" + (n > 1 ? "  ·  " + (ai % n + 1) + "/" + n : ""));
         } else {

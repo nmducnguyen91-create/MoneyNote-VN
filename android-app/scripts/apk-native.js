@@ -112,7 +112,7 @@
       var ev = forecastData(31).events.filter(function (e) { return (e.type === 'Thẻ' || e.type === 'Nợ') && e.amt < 0; });
       if (!ev.length) return '';
       var e = ev[0];
-      return '⏰ ' + dmy(e.date).slice(0, 5) + ' · ' + String(e.name).replace(/\s*\(.*\)$/, '') + ' · ' + K(-e.amt);
+      return 'Hạn ' + dmy(e.date).slice(0, 5) + ' · ' + String(e.name).replace(/\s*\(.*\)$/, '') + ' · ' + K(-e.amt);
     } catch (x) { return ''; }
   }
   var EMO = { 'Ăn uống': '🍜', 'Di chuyển': '🚗', 'Mua sắm': '🛒', 'Giáo dục': '📚', 'Y tế': '🏥', 'Điện': '⚡', 'Nước': '💧', 'Internet': '🌐', 'Truyền hình': '📺', 'Điện thoại': '📱', 'Thuê nhà': '🏘️', 'Bảo hiểm': '🛡️', 'Hiếu hỉ': '💐', 'Lưu trú': '🏨', 'Chăm sóc cá nhân': '💇', 'Biếu tặng / Từ thiện': '💝', 'Giải trí': '🎮', 'Gia đình': '👨‍👩‍👧', 'Khác': '🗂️', 'Lương': '💼', 'Thưởng': '🎁', 'Thu nhập tăng ca': '💻', 'Lợi nhuận đầu tư': '📈', 'Được tặng / cho': '🧧', 'Bán đồ / thanh lý': '🏷️', 'Dịch vụ': '🛠️', 'Trả nợ': '💳', 'Lãi vay': '🏦', 'Cà phê': '☕', 'Xăng xe': '⛽', 'Siêu thị': '🛒' };
@@ -129,6 +129,17 @@
     if (/lai/.test(n)) return '🏦';
     return flow === 'in' ? '💰' : '🗂️';
   }
+  // Tên icon SVG của app cho danh mục (khớp CAT_ICONS[tên] với bộ I) → widget dùng drawable ic_cat_<tên>
+  function iconKey(name, flow) {
+    try {
+      var svg = CAT_ICONS[name];
+      if (svg) for (var k in I) if (I[k] === svg) return k;
+    } catch (e) { }
+    var n = nz(name);
+    if (/tra no|vay/.test(n)) return 'card';
+    if (/lai/.test(n)) return 'bank';
+    return flow === 'in' ? 'coin' : 'clip';
+  }
   function topCats(flow) {
     var since = iso(new Date(Date.now() - 90 * 864e5)), cnt = {};
     (db.transactions || []).forEach(function (t) {
@@ -138,13 +149,13 @@
     });
     var names = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
     try { (DOMAIN_CATS.personal[flow] || []).forEach(function (c) { if (names.indexOf(c[0]) < 0 && c[0] !== 'Trả nợ') names.push(c[0]); }); } catch (e) { }
-    return names.slice(0, 4).map(function (n) { return { n: n, i: emoji(n, flow) }; });
+    return names.slice(0, 4).map(function (n) { return { n: n, k: iconKey(n, flow), i: emoji(n, flow) }; });
   }
   function openDebts() {
     var ch = false;
     var L = (db.debts || []).filter(function (d) { return d && d.kind !== 'receivable' && !d.settled && (+d.remaining || 0) > 0; }).slice(0, 4).map(function (d) {
       if (!d.id) { d.id = 'dt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); ch = true; }
-      return { n: d.name || d.party || 'Khoản nợ', i: '💳', id: d.id };
+      return { n: d.name || d.party || 'Khoản nợ', k: 'card', i: '💳', id: d.id };
     });
     if (ch) { try { save(); } catch (e) { } }
     return L;
