@@ -168,14 +168,32 @@
     if (!s) s = String(n || '');
     return s.length > 9 ? s.slice(0, 8) + '…' : s;
   }
-  function accts() {
+  // Tài khoản hiện trên widget: theo danh sách anh chọn trong Cài đặt (cfg.wAccts, tối đa 5).
+  // Chưa chọn thì mặc định: Tiền mặt, VP, VIB, MB (theo thứ tự đó, nếu có), không có thì lấy 5 cái dùng nhiều nhất.
+  var W_DEFAULT = ['tien mat', 'vp', 'vib', 'mb'];
+  function allAccts() { return (db.accounts || []).filter(function (a) { return a && !a.hidden && !a.archived; }); }
+  function widgetAcctIds() {
+    var L = allAccts(), ids = L.map(function (a) { return a.id; });
+    var c = cfg().wAccts;
+    if (Array.isArray(c) && c.length) { var f = c.filter(function (id) { return ids.indexOf(id) >= 0; }); if (f.length) return f.slice(0, 5); }
+    var pick = [];
+    W_DEFAULT.forEach(function (tok) {
+      var re = new RegExp('(^|[^a-z0-9])' + tok + '([^a-z0-9]|$)');
+      var a = L.find(function (x) { return pick.indexOf(x.id) < 0 && (tok === 'tien mat' ? (x.type === 'cash' || re.test(nz(x.name))) : re.test(nz(x.name))); });
+      if (a) pick.push(a.id);
+    });
+    if (pick.length >= 2) return pick;
     var since = iso(new Date(Date.now() - 60 * 864e5)), cnt = {};
     (db.transactions || []).forEach(function (t) { if (t && t.account && t.date >= since) cnt[t.account] = (cnt[t.account] || 0) + 1; });
     var main = ''; try { main = mainAcctId(); } catch (e) { }
-    return (db.accounts || []).filter(function (a) { return a && !a.hidden && !a.archived; }).map(function (a) {
-      var b = 0; try { b = a.type === 'credit' ? (a.limit ? a.limit - cardDebt(a) : -cardDebt(a)) : acctBalance(a); } catch (e) { try { b = acctBalance(a); } catch (x) { } }
-      return { id: a.id, n: a.name, t: a.type || '', b: Math.round(b || 0), s: (cnt[a.id] || 0) + (a.id === main ? 1000 : 0) };
-    }).sort(function (x, y) { return y.s - x.s; }).slice(0, 5).map(function (a) { return { id: a.id, n: a.n, s: shortName(a.n, a.t), t: a.t, b: a.b }; });
+    return L.map(function (a) { return { id: a.id, s: (cnt[a.id] || 0) + (a.id === main ? 1000 : 0) }; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 5).map(function (x) { return x.id; });
+  }
+  function accts() {
+    var byId = {}; allAccts().forEach(function (a) { byId[a.id] = a; });
+    return widgetAcctIds().map(function (id) {
+      var a = byId[id], b = 0; try { b = acctBalance(a); } catch (e) { }
+      return { id: a.id, n: a.name, s: shortName(a.name, a.type), t: a.type || '', b: Math.round(b || 0) };
+    });
   }
   var lastW = '', lastKp = '';
   function pushWidgets() {
@@ -412,7 +430,12 @@
     set: function (k, v) { setCfg(k, v); lastRem = ''; pushReminders(); if (k === 'backup' && v) autoBackup(); setTimeout(function () { refreshStatus().then(renderPanel); }, 400); },
     backup: function () { backupNow(true); },
     drive: function () { try { exportJSON(); } catch (e) { alert(e.message); } },
-    scan: function () { scan('camera'); }
+    scan: function () { scan('camera'); },
+    wAcct: function (id) {
+      var L = widgetAcctIds().slice(), i = L.indexOf(id);
+      if (i >= 0) { if (L.length > 1) L.splice(i, 1); } else if (L.length < 5) L.push(id); else { toastS('Tối đa 5 tài khoản'); return; }
+      setCfg('wAccts', L); lastKp = ''; pushWidgets(); renderPanel();
+    }
   };
   function sw(on, fn) { return '<button type="button" role="switch" aria-checked="' + !!on + '" onclick="' + fn + '" style="flex-shrink:0;width:50px;height:30px;border-radius:15px;border:none;background:' + (on ? 'var(--green,#1e9e5a)' : '#c5ccd6') + ';position:relative;cursor:pointer"><span style="position:absolute;top:3px;left:' + (on ? 23 : 3) + 'px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span></button>'; }
   function btn(l, fn, main) { return '<button type="button" onclick="' + fn + '" style="min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid ' + (main ? 'transparent' : 'var(--bdr,#dfe5ee)') + ';background:' + (main ? 'var(--navy,#1d4f7a)' : 'var(--light,#f0f2f8)') + ';color:' + (main ? '#fff' : 'var(--text)') + ';font:600 14px inherit;font-family:inherit;cursor:pointer">' + l + '</button>'; }
@@ -435,6 +458,9 @@
     h += row('Tự sao lưu mỗi ngày', (c.backup ? 'Lưu vào <b>Tải xuống/MoneyNote</b>, giữ 14 ngày gần nhất.' : 'Đang tắt.') + (b.at ? '<br>Lần cuối: ' + new Date(b.at).toLocaleString('vi-VN') + (b.bytes ? ' · ' + Math.round(b.bytes / 1024) + ' KB' : '') : ''), sw(c.backup, 'mnApk.set(\'backup\',' + !c.backup + ')'));
     h += '<div style="display:flex;gap:8px;padding-bottom:6px;flex-wrap:wrap">' + btn('Sao lưu ngay', 'mnApk.backup()') + btn('Gửi lên Google Drive', 'mnApk.drive()') + '</div>';
     h += row('Chụp hoá đơn', 'Đọc số tiền, tên cửa hàng, ngày trên hoá đơn (ngay trên máy, không cần mạng) và đính kèm ảnh vào giao dịch. Cũng có nút này trong form Thêm giao dịch.', btn('📷 Chụp', 'mnApk.scan()', true));
+    var wIds = widgetAcctIds();
+    h += row('Tài khoản trên widget Nhập nhanh', 'Chạm để chọn (tối đa 5, theo thứ tự chạm).', '');
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:8px">' + allAccts().map(function (a) { var on = wIds.indexOf(a.id) >= 0; return '<button type="button" onclick="mnApk.wAcct(\'' + esc(a.id) + '\')" style="min-height:34px;padding:6px 12px;border-radius:17px;border:1px solid ' + (on ? 'transparent' : 'var(--bdr,#dfe5ee)') + ';background:' + (on ? 'var(--navy,#1d4f7a)' : 'var(--light,#f0f2f8)') + ';color:' + (on ? '#fff' : 'var(--text)') + ';font:600 13px inherit;font-family:inherit;cursor:pointer">' + (on ? (wIds.indexOf(a.id) + 1) + '. ' : '') + esc(a.name) + '</button>'; }).join('') + '</div>';
     h += row('Widget & lối tắt', 'Nhấn giữ màn hình chính → <b>Tiện ích</b> → MoneyNote: <b>Nhập nhanh</b> (bàn phím ghi thu chi ngay trên màn hình) hoặc <b>Số dư</b>. Nhấn giữ biểu tượng app để mở nhanh <b>Thêm chi / Thêm thu / Chụp hoá đơn</b>.', '');
     el.innerHTML = h;
   }
