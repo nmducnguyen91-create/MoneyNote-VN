@@ -2076,6 +2076,13 @@ html body.dark [style*="color:var(--navy)"]{color:#a8c8ec!important}
         </div>
         <div><label class="form-label">Ngày</label><input class="form-input" type="date" id="f-date"></div>
       </div>
+      <div class="form-group" id="debtpay-row" style="display:none">
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:8px">
+          <div><label class="form-label">Khoản nợ</label><select class="form-input form-select" id="f-debt"></select></div>
+          <div id="f-debtint-wrap"><label class="form-label">Trong đó lãi (đ)</label><input class="form-input money-input" type="text" inputmode="numeric" id="f-debtint" placeholder="0 nếu không lãi"><div class="money-display" id="f-debtint-display"></div></div>
+        </div>
+        <div id="f-debt-hint" style="font-size:13px;color:var(--muted);line-height:1.6;margin-top:6px"></div>
+      </div>
       <div class="fg-2col form-group" id="acct-note-grid">
         <div id="acct-row" style="display:none"><label class="form-label">Tài khoản<span id="f-acct-habit" style="display:none;margin-left:6px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">· thói quen</span></label><select class="form-input form-select" id="f-acct" onchange="acctManual=true;setAcct(this.value);const _h=document.getElementById('f-acct-habit');if(_h)_h.style.display='none'"></select></div>
         <div><label class="form-label">Ghi chú</label><input class="form-input" type="text" id="f-note" placeholder="Ghi chú thêm..."></div>
@@ -4004,7 +4011,7 @@ function renderDebts(){
     const isRecv=d.kind==='receivable';
     const col=isRecv?'var(--green)':'var(--red)';
     const icon=isRecv?I.dl:I.ul;
-    const sub=[TL[d.type]||TL.other];if(d.party)sub.push(d.party);if(d.rate)sub.push(d.rate+'%/năm');if(+d.fee&&d.feeMode&&d.feeMode!=='none'){const nf=debtFeeNext(d),lf=debtFeeLeft(d);sub.push(d.feeMode==='fixed'?'phí '+fmtK(+d.fee)+'/kỳ':(nf?'phí kỳ tới '+fmtK(nf):'')+(lf?(nf?' · ':'')+'phí còn '+fmtK(lf):'')||'phí đã trả xong')}
+    const sub=[TL[d.type]||TL.other];if(d.party)sub.push(d.party);if(d.rate)sub.push(d.rate+'%/năm');if(!d.rate&&+d.flexRate)sub.push(d.flexRate+'%/năm');{const _ip=window.mnDebtIntPaid?mnDebtIntPaid(d):0;if(_ip)sub.push('đã trả lãi '+fmtK(_ip))}if(+d.fee&&d.feeMode&&d.feeMode!=='none'){const nf=debtFeeNext(d),lf=debtFeeLeft(d);sub.push(d.feeMode==='fixed'?'phí '+fmtK(+d.fee)+'/kỳ':(nf?'phí kỳ tới '+fmtK(nf):'')+(lf?(nf?' · ':'')+'phí còn '+fmtK(lf):'')||'phí đã trả xong')}
     let progress='';
     const totTerm=d.term>0?d.term:((d.paid||0)+((+d.monthlyPayment>0)?Math.ceil((+d.remaining||0)/+d.monthlyPayment):0));
     if(totTerm>0){
@@ -8505,5 +8512,127 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});ad
 .sec-head button{position:relative;min-width:32px}.sec-head button::after{content:'';position:absolute;inset:-11px -6px}
 .mo-sel{min-height:32px}
 </style>
+<script id="mn-debtpay">
+/* Danh mục thu "Dịch vụ" + chi "Trả nợ" gắn với khoản nợ (trả linh hoạt, có/không lãi).
+   - Giao dịch "Trả nợ" lưu debtId; phần lãi tách thành giao dịch "Lãi vay" (debtInt:1, tính là chi tiêu).
+   - Số còn nợ tự đối chiếu theo tổng gốc đã trả của các giao dịch gắn khoản nợ (d.linkPaid),
+     nên sửa/xoá/hoàn tác giao dịch ở bất kỳ đâu đều tự cộng/trừ lại vào khoản nợ. */
+(function(){
+  var DEBT_CAT='Trả nợ',INT_CAT='Lãi vay',SVC_CAT='Dịch vụ';
+  var $=function(id){return document.getElementById(id)};
+  try{
+    var P=DOMAIN_CATS.personal;
+    var ins=function(arr,item){if(arr.some(function(x){return x[0]===item[0]}))return;var k=arr.findIndex(function(x){return x[0]==='Khác'});arr.splice(k<0?arr.length:k,0,item)};
+    ins(P.in,[SVC_CAT,I.tool||I.clip]);ins(P.out,[DEBT_CAT,I.card||I.clip]);
+    CAT_ICONS[SVC_CAT]=I.tool||I.clip;CAT_ICONS[DEBT_CAT]=I.card||I.clip;CAT_ICONS[INT_CAT]=I.bank||I.clip;
+  }catch(e){}
+
+  function debtId(d){if(!d.id)d.id='dt_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);return d.id}
+  function debtRate(d){return +d.flexRate||+d.rate||0}
+  window.mnDebtIntPaid=function(d){if(!d||!d.id)return 0;return (db.transactions||[]).reduce(function(s,t){return s+((t&&t.debtId===d.id&&t.debtInt)?(+t.amount||0):0)},0)};
+  // Đối chiếu còn nợ với tổng gốc đã trả từ giao dịch gắn khoản nợ. Trả về true nếu có thay đổi.
+  function syncAll(){
+    var debts=db.debts||[];if(!debts.length)return false;
+    var sums={},last={};
+    (db.transactions||[]).forEach(function(t){if(t&&t.debtId&&!t.debtInt){sums[t.debtId]=(sums[t.debtId]||0)+(+t.amount||0);if(!last[t.debtId]||String(t.date)>=String(last[t.debtId].date))last[t.debtId]=t}});
+    var ch=false;
+    debts.forEach(function(d){
+      if(!d||!d.id)return;var cur=sums[d.id]||0,prev=+d.linkPaid||0;if(cur===prev)return;
+      d.remaining=Math.max(0,(+d.remaining||0)-(cur-prev));d.linkPaid=cur;ch=true;
+      var lt=last[d.id];if(lt)d.lastPayDate=lt.date;
+      if(d.remaining<=0&&!d.settled){d.settled=true;d.autoSettled=1;d.settleDate=lt?lt.date:today();d.settleAmount=lt?(+lt.amount||0):0}
+      else if(d.remaining>0&&d.settled&&d.autoSettled){d.settled=false;delete d.autoSettled;delete d.settleDate;delete d.settleAmount}
+    });
+    return ch;
+  }
+  window.mnDebtSyncAll=syncAll;
+
+  function isDebtCat(){var s=$('f-cat');return txType==='expense'&&s&&s.value===DEBT_CAT+'|personal'}
+  function openDebts(keep){return (db.debts||[]).filter(function(d){return d&&d.kind!=='receivable'&&(!d.settled||d.id===keep)&&((+d.remaining||0)>0||d.id===keep)})}
+  var editOld=null; // giao dịch đang sửa (nếu đã gắn khoản nợ)
+  function row(){
+    var r=$('debtpay-row');if(!r)return;var on=isDebtCat();r.style.display=on?'':'none';if(!on)return;
+    var sel=$('f-debt');var keep=sel.dataset.keep||'';var prev=sel.value||keep;
+    var L=openDebts(keep);
+    sel.innerHTML='<option value="">— Không gắn khoản nợ —</option>'+L.map(function(d){debtId(d);return '<option value="'+d.id+'">'+String(d.name||'Khoản nợ').replace(/</g,'&lt;')+(d.party&&d.party!==d.name?' · '+String(d.party).replace(/</g,'&lt;'):'')+' (còn '+fmtK(+d.remaining||0)+')</option>'}).join('');
+    if(prev&&L.some(function(d){return d.id===prev}))sel.value=prev;else if(L.length===1)sel.value=L[0].id;
+    hint();
+  }
+  function hint(){
+    var h=$('f-debt-hint');if(!h)return;var sel=$('f-debt');var d=(db.debts||[]).find(function(x){return x.id===sel.value});
+    if(!d){h.innerHTML=(db.debts||[]).some(function(x){return x.kind!=='receivable'&&!x.settled})?'Chọn khoản nợ để số trả được trừ vào tổng nợ.':'Chưa có khoản nợ nào. Thêm ở mục Nợ để theo dõi số còn lại.';$('f-debtint-wrap').style.visibility='hidden';return}
+    $('f-debtint-wrap').style.visibility='';
+    var rem=(+d.remaining||0)+(editOld&&editOld.debtId===d.id?editOld.prin:0);
+    var amt=getMoneyVal('f-amount')||0,intr=Math.min(getMoneyVal('f-debtint')||0,amt),prin=amt-intr;
+    var parts=['Đang nợ <b style="color:var(--text)">'+fmtK(rem)+'</b>'];
+    var rate=debtRate(d);
+    if(rate){parts[0]+=' · lãi '+rate+'%/năm';
+      var from=d.lastPayDate||d.startDate,to=$('f-date').value||today();
+      if(from&&to>from){var days=Math.round((new Date(to)-new Date(from))/864e5);var sug=Math.round(rem*rate/100*days/365);
+        if(sug>0)parts.push('Lãi tạm tính '+days+' ngày từ '+from.split('-').reverse().join('/')+': <a href="javascript:void 0" onclick="setMoneyVal(\'f-debtint\','+sug+');mnDebtHint()" style="color:var(--navy);font-weight:700">'+fmtK(sug)+' · điền</a>')}
+    }
+    if(amt){parts.push(prin>rem?'<span style="color:var(--red);font-weight:700">Tiền gốc '+fmtK(prin)+' vượt số đang nợ — phần dư hãy ghi vào ô lãi</span>':'Trừ gốc '+fmtK(prin)+(intr?' + lãi '+fmtK(intr):'')+' → còn nợ <b style="color:var(--text)">'+fmtK(rem-prin)+'</b>'+(rem-prin<=0?' ✓ trả xong':''))}
+    h.innerHTML=parts.join('<br>');
+  }
+  window.mnDebtHint=hint;window.mnDebtRow=row;
+
+  function after(name,fn){var o=window[name];if(typeof o!=='function')return;window[name]=function(){var r=o.apply(this,arguments);try{fn.apply(this,arguments)}catch(e){}return r}}
+  after('onCatChange',row);after('setTxType',row);after('populateCatSelect',function(){setTimeout(row,0)});
+  after('openAddModal',function(){editOld=null;var s=$('f-debt');if(s){s.dataset.keep='';s.value=''}setMoneyVal('f-debtint',0);row()});
+  after('openEditTx',function(id){
+    editOld=null;var s=$('f-debt');if(!s)return;s.dataset.keep='';setMoneyVal('f-debtint',0);
+    var t=(db.transactions||[]).find(function(x){return String(x.id)===String(id)});
+    if(t&&t.debtId&&!t.debtInt&&t.flow!=='xfer'){editOld={id:t.id,debtId:t.debtId,prin:+t.amount||0};s.dataset.keep=t.debtId;row();s.value=t.debtId;hint()}else row();
+  });
+  document.addEventListener('input',function(e){var id=e.target&&e.target.id;if(id==='f-amount'||id==='f-debtint'||id==='f-date')hint()},true);
+  document.addEventListener('change',function(e){var id=e.target&&e.target.id;if(id==='f-debt'||id==='f-date')hint()},true);
+
+  var _save=window.saveTransaction;
+  window.saveTransaction=function(){
+    if(txType==='crypto'||txType==='xfer'||!isDebtCat()||!$('f-debt').value)return _save.apply(this,arguments);
+    var did=$('f-debt').value;var d=(db.debts||[]).find(function(x){return x.id===did});if(!d)return _save.apply(this,arguments);
+    var amount=getMoneyVal('f-amount');if(!amount){warnField('f-amount','Nhập số tiền');return}
+    var intr=Math.min(getMoneyVal('f-debtint')||0,amount),prin=amount-intr;
+    var rem=(+d.remaining||0)+(editOld&&editOld.debtId===did?editOld.prin:0);
+    if(prin>rem){warnField('f-debtint','Tiền gốc vượt số đang nợ '+fmtK(rem)+' — ghi phần dư vào ô lãi');return}
+    var date=$('f-date').value||today(),note=$('f-note').value||'';
+    var name=(d.name||'Khoản nợ')+(d.party&&d.party!==d.name?' ('+d.party+')':'');
+    var desc=($('f-desc').value||'').trim()||('Trả nợ · '+name);
+    var acct=selAcct||mainAcctId();
+    if(editTxId!=null){var k=db.transactions.findIndex(function(x){return String(x.id)===String(editTxId)});if(k>=0)db.transactions.splice(k,1);editTxId=null}
+    var id=Date.now();
+    if(prin>0)db.transactions.push({id:id,amount:prin,desc:desc,category:DEBT_CAT,group:'personal',flow:'out',date:date,note:note,account:acct,debtId:did});
+    if(intr>0)db.transactions.push({id:id+1,amount:intr,desc:'Lãi vay · '+name,category:INT_CAT,group:'personal',flow:'out',date:date,note:note,account:acct,debtId:did,debtInt:1});
+    syncAll();save();closeModal();renderAll();try{renderDebts()}catch(e){}
+    toast(d.settled?'Đã trả xong khoản nợ ✓':'Đã ghi trả '+fmtK(amount)+(intr?' (lãi '+fmtK(intr)+')':'')+' · còn nợ '+fmtK(+d.remaining||0));
+  };
+
+  var _ra=window.renderAll;
+  window.renderAll=function(){try{if(syncAll())save()}catch(e){}return _ra.apply(this,arguments)};
+
+  // Nút "+ Ghi đã trả" ở khoản nợ (phải trả) → mở form chi với "Trả nợ" + khoản nợ chọn sẵn
+  var _pdp=window.payDebtPart;
+  if(typeof _pdp==='function')window.payDebtPart=function(i){
+    var d=db.debts&&db.debts[i];if(!d||d.kind==='receivable')return _pdp.apply(this,arguments);
+    debtId(d);openAddModal('personal');setTxType('expense');
+    var s=$('f-cat');if(s){s.value=DEBT_CAT+'|personal';catManual=true}
+    row();$('f-debt').value=d.id;hint();setTimeout(function(){try{$('f-amount').focus()}catch(e){}},250);
+  };
+
+  // Form khoản nợ (trả linh hoạt): thêm lãi %/năm tuỳ chọn
+  var _sdm=window.setDebtMode;
+  if(typeof _sdm==='function'){
+    window.setDebtMode=function(m){var r=_sdm.apply(this,arguments);try{var w=$('d-flexrate-wrap');if(w)w.style.display=m==='flex'?'':'none';var hn=$('dm-hint');if(hn&&m==='flex')hn.textContent=debtKind==='receivable'?'Người thân, bạn bè mượn — trả lúc nào ghi lúc đó, có thể tính lãi.':'Trả không theo kỳ — trả bao nhiêu trừ bấy nhiêu vào tổng nợ, có thể có lãi hoặc không.'}catch(e){}return r};
+    after('openDebtForm',function(){var d=editDebtIdx!=null?db.debts[editDebtIdx]:{};var f=$('d-flexrate');if(f)f.value=(d&&+d.flexRate)||''});
+    var _sd=window.saveDebt;
+    window.saveDebt=function(){
+      var f=$('d-flexrate');var fr=f?(parseFloat(f.value)||0):0;var idx=editDebtIdx,n=(db.debts||[]).length;var nm=($('d-name').value||'').trim();
+      var r=_sd.apply(this,arguments);
+      try{var t=idx!=null?db.debts[idx]:db.debts[n];if(t&&t.name===nm){t.flexRate=t.mode==='flex'?fr:0;debtId(t);save();try{renderDebts()}catch(e){}}}catch(e){}
+      return r;
+    };
+  }
+})();
+</script>
 </body>
 </html>
