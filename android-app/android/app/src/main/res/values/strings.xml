@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MoneyNote VN</string>
+    <string name="title_activity_main">MoneyNote VN</string>
+    <string name="package_name">vn.moneynote.app</string>
+    <string name="custom_url_scheme">vn.moneynote.app</string>
+</resources>
