@@ -9146,12 +9146,11 @@ html body.dark .dw-disp{color:var(--text)!important}
 })();
 </script>
 <script id="mn-sp1210">/* Nhập thu chi TIỀN MẶT từ "Sổ phụ chi tiết MB - Sao kê 01.11.2026 đến 10.12.2026_v1" (Duc yêu cầu 13/12/2026: toàn bộ là thu chi tiền mặt).
- * 48 dòng: 1 thu (Lương T11 20.000.000) + 47 chi (68.606.785, trong đó trả nợ Mẹ Nga 50tr và cho Trâm mượn 4tr).
+ * 47 dòng: 1 thu (Lương T11 20.000.000) + 46 chi (18.606.785, trong đó cho Trâm mượn 4tr). Khoản trả Mẹ Nga 50tr đã ghi tay nên bỏ; chỉnh nợ Mẹ Nga còn 100tr.
  * Chống trùng: mã giao dịch cố định = số bút toán (bỏ "FT"), nên chạy lại / đồng bộ nhiều máy không nhân đôi;
  * dòng nào đã có giao dịch cùng ngày + cùng số tiền (cùng chiều thu/chi, kể cả đã ghi tay ở tài khoản khác) thì bỏ qua.
  * Chờ đồng bộ cloud xong mới nhập (tối đa ~60 giây), chạy 1 lần (cờ db._sp1210). */(function(){
 const R=[
-[26343857231240, "2026-12-09", 50000000, "out", "Trả nợ", "Trả nợ Mẹ Nga"],
 [26342119200220, "2026-12-08", 1016969, "out", "Mua sắm", "Trả ví shopee pay"],
 [26342322709313, "2026-12-08", 100000, "out", "Điện thoại", "Nạp tiền điện thoại"],
 [26341427509394, "2026-12-07", 110000, "out", "Ăn uống", "Ăn sáng"],
@@ -9224,16 +9223,17 @@ function run(){n++;
      db.transactions.push(Object.assign(base,{category:'Trả nợ',flow:'xfer',from:acc,to:'',ext:'Trâm',debtPay:1}));
    }else{
      const t=Object.assign(base,{category:cat,flow,account:acc});
-     if(cat==='Trả nợ'&&nga.length===1){if(!nga[0].id)nga[0].id='dt_'+Date.now().toString(36);t.debtId=nga[0].id;t.ext=nga[0].party||nga[0].name}
      db.transactions.push(t);
    }
    add++;if(flow==='in')inc+=amt;else exp+=amt;
  });
  if(tram&&tram._new)delete tram._new;
+ // Duc 13/12: khoản trả Mẹ Nga 50tr (09/12) đã ghi tay từ trước → không nhập lại; số còn nợ Mẹ Nga phải là 100.000.000
+ let ngaFix='';if(nga.length===1&&Math.round(+nga[0].remaining||0)!==100000000){ngaFix=' · nợ Mẹ Nga còn 100tr';nga[0].remaining=100000000}
  db._sp1210={added:add,skipped:skip,at:new Date().toISOString()};
  try{typeof window.mnDebtSyncAll==='function'&&window.mnDebtSyncAll()}catch(e){}
  try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
- try{toast('Đã nhập '+add+' giao dịch tiền mặt từ sổ phụ'+(skip?' · bỏ qua '+skip+' dòng đã có':'')+' ✓')}catch(e){}
+ try{toast('Đã nhập '+add+' giao dịch tiền mặt từ sổ phụ'+(skip?' · bỏ qua '+skip+' dòng đã có':'')+ngaFix+' ✓')}catch(e){}
  console.log('[sp1210] added',add,'skipped',skip,'in',inc,'out',exp)}
 setTimeout(run,4000)})();</script>
 
