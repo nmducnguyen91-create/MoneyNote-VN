@@ -9145,5 +9145,97 @@ html body.dark .dw-disp{color:var(--text)!important}
   }
 })();
 </script>
+<script id="mn-sp1210">/* Nhập thu chi TIỀN MẶT từ "Sổ phụ chi tiết MB - Sao kê 01.11.2026 đến 10.12.2026_v1" (Duc yêu cầu 13/12/2026: toàn bộ là thu chi tiền mặt).
+ * 47 dòng: 1 thu (Lương T11 20.000.000) + 46 chi (18.606.785, trong đó cho Trâm mượn 4tr). Khoản trả Mẹ Nga 50tr đã ghi tay nên bỏ; chỉnh nợ Mẹ Nga còn 100tr.
+ * Chống trùng: mã giao dịch cố định = số bút toán (bỏ "FT"), nên chạy lại / đồng bộ nhiều máy không nhân đôi;
+ * dòng nào đã có giao dịch cùng ngày + cùng số tiền (cùng chiều thu/chi, kể cả đã ghi tay ở tài khoản khác) thì bỏ qua.
+ * Chờ đồng bộ cloud xong mới nhập (tối đa ~60 giây), chạy 1 lần (cờ db._sp1210). */(function(){
+const R=[
+[26342119200220, "2026-12-08", 1016969, "out", "Mua sắm", "Trả ví shopee pay"],
+[26342322709313, "2026-12-08", 100000, "out", "Điện thoại", "Nạp tiền điện thoại"],
+[26341427509394, "2026-12-07", 110000, "out", "Ăn uống", "Ăn sáng"],
+[26341867710172, "2026-12-06", 40000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341078595868, "2026-12-06", 60000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341906131773, "2026-12-06", 75000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341055178231, "2026-12-06", 50000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341108775861, "2026-12-06", 105000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341248040161, "2026-12-06", 65000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341100450667, "2026-12-06", 40000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341506941935, "2026-12-06", 40000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341606058076, "2026-12-06", 90000, "out", "Ăn uống", "Mua đồ ăn vặt Tamy"],
+[26341016739823, "2026-12-06", 3000000, "out", "LEND", "Cho Trâm mượn"],
+[26341128639690, "2026-12-06", 1000000, "out", "LEND", "Cho Trâm mượn"],
+[26341028026175, "2026-12-06", 30000, "out", "Ăn uống", "Café"],
+[26339852358236, "2026-12-05", 100000, "out", "Điện thoại", "Nạp tiền điện thoại"],
+[26339752555515, "2026-12-05", 240900, "out", "Ăn uống", "Mua đồ ăn"],
+[26339303119715, "2026-12-05", 380000, "out", "Ăn uống", "Mua đồ ăn"],
+[26338241410908, "2026-12-04", 1300000, "out", "Gia đình", "Mua quần áo Mẹ"],
+[26338829053525, "2026-12-04", 1885000, "out", "Gia đình", "Mua quần áo Mẹ"],
+[26338201858045, "2026-12-04", 102550, "out", "Ăn uống", "Mua đồ ăn sáng"],
+[26337001668063, "2026-12-03", 355000, "out", "Y tế", "Mua thuốc"],
+[26336701560809, "2026-12-02", 3000000, "out", "Ăn uống", "Trả tiền ăn ở CTY"],
+[26336424004710, "2026-12-02", 8000, "out", "Khác", "Khắc dấu Anh Tuấn Anh"],
+[26335947735236, "2026-12-01", 417176, "out", "Mua sắm", "Mua quần áo Phương"],
+[26335201399503, "2026-12-01", 20000000, "in", "Lương", "Lương T11"],
+[26335320084870, "2026-12-01", 78000, "out", "Ăn uống", "Ăn sáng"],
+[26334223077047, "2026-11-30", 100000, "out", "Khác", "Khắc dấu Anh Tuấn Anh"],
+[26334984490740, "2026-11-30", 322000, "out", "Mua sắm", "Mua quần áo Phương"],
+[26334923272258, "2026-11-30", 540000, "out", "Khác", "Khắc dấu Anh Tuấn Anh"],
+[26334887010004, "2026-11-29", 41000, "out", "Ăn uống", "Mua đồ ăn"],
+[26332248326432, "2026-11-28", 210000, "out", "Gia đình", "Tã cho Min"],
+[26331667041515, "2026-11-27", 30000, "out", "Ăn uống", "Mua đồ ăn"],
+[26331219830178, "2026-11-27", 100000, "out", "Ăn uống", "Mua đồ ăn"],
+[26330182280818, "2026-11-26", 50000, "out", "Ăn uống", "Mua trái cây cty"],
+[26330439340109, "2026-11-26", 108000, "out", "Ăn uống", "Mua bánh+ cf"],
+[26329724907588, "2026-11-25", 60000, "out", "Ăn uống", "Mua cf"],
+[26329354906630, "2026-11-25", 60000, "out", "Ăn uống", "Mua bánh"],
+[26329608530075, "2026-11-25", 95000, "out", "Y tế", "Mua thuốc"],
+[26328102516600, "2026-11-24", 1219790, "out", "Ăn uống", "Ăn với nhà Chị Hiền (đi Trị An)"],
+[26327710470653, "2026-11-23", 82000, "out", "Ăn uống", "Ăn sáng"],
+[26327645473752, "2026-11-22", 219800, "out", "Mua sắm", "Mua váy Phương"],
+[26327901303732, "2026-11-22", 755600, "out", "Mua sắm", "Mua áo Anh Đức"],
+[26327990200151, "2026-11-22", 280000, "out", "Gia đình", "Mua giày Min"],
+[26327863804003, "2026-11-22", 455000, "out", "Hiếu hỉ", "Mua trái cây cúng Chị 2 con Dì Năm"],
+[26327603494007, "2026-11-22", 90000, "out", "Ăn uống", "Café"],
+[26327920041631, "2026-11-22", 100000, "out", "Ăn uống", "Ăn sáng"]
+];
+let n=0;
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.transactions)){if(n<60)setTimeout(run,1500);return}
+ if(db._sp1210)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ const cash=db.accounts.find(a=>a&&a.id==='cash')||db.accounts.find(a=>a&&a.type==='cash'&&/ti[eềê]n m[aặ]t/i.test(a.name||''))||db.accounts.find(a=>a&&a.type==='cash');
+ const acc=cash?cash.id:'cash';
+ const used=new Set(),pre=db.transactions.slice();
+ const dup=(id,date,amt,flow)=>{if(pre.some(t=>t&&+t.id===id))return true;
+   const i=pre.findIndex(t=>t&&!used.has(t)&&t.group!=='company'&&t.group!=='project'&&String(t.date).slice(0,10)===date&&Math.round(+t.amount)===amt&&(t.flow===flow||t.flow==='xfer'));
+   if(i<0)return false;used.add(pre[i]);return true};
+ db.debts=db.debts||[];
+ const nga=db.debts.filter(d=>d&&d.kind!=='receivable'&&!d.settled&&/nga/i.test((d.name||'')+' '+(d.party||'')));
+ let tram=db.debts.find(d=>d&&d.kind==='receivable'&&/tr[aâ]m/i.test((d.name||'')+' '+(d.party||'')));
+ let add=0,skip=0,inc=0,exp=0;
+ R.forEach(([id,date,amt,flow,cat,desc])=>{
+   if(dup(id,date,amt,flow)){skip++;return}
+   const base={id,amount:amt,desc,group:'personal',date,note:'',src:'sp1210'};
+   if(cat==='LEND'){
+     if(!tram){tram={id:'dt_sp_tram1206',kind:'receivable',name:'Cho Trâm mượn',party:'Trâm',type:'personal',acct:acc,principal:0,remaining:0,monthlyPayment:0,rate:0,term:0,paid:0,startDate:date,note:'Nhập từ sổ phụ 01/11–10/12/2026'};db.debts.push(tram);tram._new=1}
+     if(tram._new){tram.principal+=amt;tram.remaining+=amt}
+     db.transactions.push(Object.assign(base,{category:'Trả nợ',flow:'xfer',from:acc,to:'',ext:'Trâm',debtPay:1}));
+   }else{
+     const t=Object.assign(base,{category:cat,flow,account:acc});
+     db.transactions.push(t);
+   }
+   add++;if(flow==='in')inc+=amt;else exp+=amt;
+ });
+ if(tram&&tram._new)delete tram._new;
+ // Duc 13/12: khoản trả Mẹ Nga 50tr (09/12) đã ghi tay từ trước → không nhập lại; số còn nợ Mẹ Nga phải là 100.000.000
+ let ngaFix='';if(nga.length===1&&Math.round(+nga[0].remaining||0)!==100000000){ngaFix=' · nợ Mẹ Nga còn 100tr';nga[0].remaining=100000000}
+ db._sp1210={added:add,skipped:skip,at:new Date().toISOString()};
+ try{typeof window.mnDebtSyncAll==='function'&&window.mnDebtSyncAll()}catch(e){}
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ try{toast('Đã nhập '+add+' giao dịch tiền mặt từ sổ phụ'+(skip?' · bỏ qua '+skip+' dòng đã có':'')+ngaFix+' ✓')}catch(e){}
+ console.log('[sp1210] added',add,'skipped',skip,'in',inc,'out',exp)}
+setTimeout(run,4000)})();</script>
+
 </body>
 </html>
