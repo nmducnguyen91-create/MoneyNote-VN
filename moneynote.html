@@ -9199,6 +9199,7 @@ const R=[
 [26327603494007, "2026-11-22", 90000, "out", "Ăn uống", "Café"],
 [26327920041631, "2026-11-22", 100000, "out", "Ăn uống", "Ăn sáng"]
 ];
+window.__sp1210R=R;
 let n=0;
 function run(){n++;
  if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.transactions)){if(n<60)setTimeout(run,1500);return}
@@ -9236,6 +9237,36 @@ function run(){n++;
  try{toast('Đã nhập '+add+' giao dịch tiền mặt từ sổ phụ'+(skip?' · bỏ qua '+skip+' dòng đã có':'')+ngaFix+' ✓')}catch(e){}
  console.log('[sp1210] added',add,'skipped',skip,'in',inc,'out',exp)}
 setTimeout(run,4000)})();</script>
+
+<script id="mn-sp1210b">/* Sửa 13/12/2026: Duc báo không thấy "Lương T11" 20.000.000 (01/12) sau khi nhập sổ phụ.
+ * Nguyên nhân: bước chống trùng của mn-sp1210 coi MỌI giao dịch chuyển khoản (xfer) cùng ngày + cùng số tiền là "đã có",
+ * nên một khoản chuyển 20tr ngày 01/12 (vd. chuyển giữa tài khoản/trả thẻ) đã "nuốt" dòng lương.
+ * Cách sửa: chạy lại các dòng chưa có, chỉ coi là trùng khi có giao dịch cùng ngày + cùng số tiền + CÙNG chiều thu/chi
+ * (riêng lương: có khoản thu "Lương" 20tr từ 25/11 đến 05/12 thì coi như đã ghi). Chạy 1 lần (cờ db._sp1210b). */(function(){let n=0;
+function run(){n++;const R=window.__sp1210R;
+ if(!R||typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.transactions)||!db._sp1210){if(n<80)setTimeout(run,1500);return}
+ if(db._sp1210b)return;
+ const cash=db.accounts.find(a=>a&&a.id==='cash')||db.accounts.find(a=>a&&a.type==='cash'&&/ti[eềê]n m[aặ]t/i.test(a.name||''))||db.accounts.find(a=>a&&a.type==='cash');
+ const acc=cash?cash.id:'cash';
+ const pre=db.transactions.slice(),used=new Set();
+ const per=t=>t&&t.group!=='company'&&t.group!=='project';
+ const dup=(id,date,amt,flow,cat)=>{if(pre.some(t=>t&&+t.id===id))return true;
+   const i=pre.findIndex(t=>per(t)&&!used.has(t)&&String(t.date).slice(0,10)===date&&Math.round(+t.amount)===amt&&(cat==='LEND'?(t.flow==='xfer'&&!t.to):t.flow===flow));
+   if(i>=0){used.add(pre[i]);return true}
+   if(cat==='Lương'){const j=pre.findIndex(t=>per(t)&&!used.has(t)&&t.flow==='in'&&t.category==='Lương'&&Math.round(+t.amount)===amt&&String(t.date)>='2026-11-25'&&String(t.date)<='2026-12-05');if(j>=0){used.add(pre[j]);return true}}
+   return false};
+ let add=0,names=[];
+ R.forEach(([id,date,amt,flow,cat,desc])=>{if(dup(id,date,amt,flow,cat))return;
+   const base={id,amount:amt,desc,group:'personal',date,note:'',src:'sp1210'};
+   if(cat==='LEND')db.transactions.push(Object.assign(base,{category:'Trả nợ',flow:'xfer',from:acc,to:'',ext:'Trâm',debtPay:1}));
+   else db.transactions.push(Object.assign(base,{category:cat,flow,account:acc}));
+   add++;names.push(desc)});
+ db._sp1210b={added:add,at:new Date().toISOString()};
+ if(add){try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}}
+ else{try{save()}catch(e){}}
+ try{toast(add?'Đã bổ sung '+add+' giao dịch từ sổ phụ: '+names.slice(0,3).join(', ')+(names.length>3?'…':'')+' ✓':'Sổ phụ: không thiếu giao dịch nào')}catch(e){}
+ console.log('[sp1210b] added',add,names)}
+setTimeout(run,6000)})();</script>
 
 </body>
 </html>
