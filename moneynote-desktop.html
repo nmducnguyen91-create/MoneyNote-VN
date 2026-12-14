@@ -8852,5 +8852,43 @@ function run(){n++;
  console.log('[inst8391]',has?'exists':'added',card.id)}
 setTimeout(run,5500)})();</script>
 
+<script id="mn-mb1210">/* Sao kê thẻ MB Mastercard (HĐ 714-MH021512403) kỳ 11/11–10/12/2026, hạn 25/12/2026 (Duc gửi 14/12/2026).
+ * Dư nợ đầu kỳ 5.141.158 đã trả hết: 23/11 MB trích nợ 2.500.014 + 19; 24/11 trả 2.641.125.
+ * Kỳ này không có chi tiêu mới; phải trả 2.112.700 = gốc góp 1.340.500 + 675.000 + phí quản lý góp 97.200.
+ * Việc làm: ghi các lần trả thẻ còn thiếu (chuyển khoản vào thẻ MB), đặt ngày chốt 10 / hạn 25,
+ * chốt số phải trả kỳ 10/12 = 2.112.700 (stmtOverride). Chống trùng: đã có khoản chuyển vào thẻ MB cùng số tiền
+ * trong 21–30/11 thì bỏ qua; nếu tổng đã trả vào thẻ từ 11/11 đến 10/12 ≥ 5.141.158 thì không ghi thêm. Chạy 1 lần (cờ db._mb1210). */(function(){let n=0;
+const SRC='cash';
+const P=[[26112300000201,'2026-11-23',2500014,'Trả thẻ MB · trích nợ tự động'],[26112300000202,'2026-11-23',19,'Trả thẻ MB · trích nợ tự động'],[26112400000203,'2026-11-24',2641125,'Trả thẻ MB']];
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.transactions)){if(n<60)setTimeout(run,1500);return}
+ if(db._mb1210)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&/(^|[^a-z])mb([^a-z]|$)|mb ?bank/i.test(a.name||''));
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[mb1210] không thấy thẻ MB');return}
+ let src=SRC;if(src==='cash'){const c=db.accounts.find(a=>a&&a.id==='cash')||db.accounts.find(a=>a&&a.type==='cash');src=c?c.id:'cash'}
+ else if(src&&src!=='skip'&&src!==''){const a=db.accounts.find(x=>x&&x.type!=='credit'&&new RegExp(src,'i').test(x.name||''));src=a?a.id:''}
+ let add=0;
+ if(SRC!=='skip'){
+   const inCard=t=>t&&t.flow==='xfer'&&t.to===card.id&&String(t.date)>='2026-11-11'&&String(t.date)<='2026-12-10';
+   const pre=db.transactions.filter(inCard),paid=pre.reduce((s,t)=>s+(+t.amount||0),0),used=new Set();
+   if(paid<5141158-1000){
+     P.forEach(([id,date,amt,desc])=>{if(db.transactions.some(t=>t&&+t.id===id))return;
+       const near=t=>!used.has(t)&&Math.abs(+t.amount-amt)<1&&String(t.date)>='2026-11-20'&&String(t.date)<='2026-11-30';
+       let m=pre.find(near);if(!m&&amt>=2500000)m=pre.find(t=>!used.has(t)&&Math.abs(+t.amount-2500033)<1);
+       if(m){used.add(m);return}
+       if(amt===19&&pre.some(t=>Math.abs(+t.amount-2500033)<1))return;
+       const t={id,amount:amt,desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date,note:'',from:src,to:card.id,src:'mb1210'};if(!src)t.ext='Bên ngoài';
+       db.transactions.push(t);add++});
+   }
+ }
+ card.stDay=10;card.dueDay=25;
+ let cs='';try{cs=cardStmtClosed(card).closeStr}catch(e){}if(cs==='2026-12-10'){card.stmtOverride=2112700;card.stmtOverrideKey=cs}
+ db._mb1210={added:add,card:card.id,src,at:new Date().toISOString()};
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ try{toast('Thẻ MB: '+(add?'đã ghi '+add+' lần trả thẻ · ':'')+'phải trả 2.112.700 trước 25/12 ✓')}catch(e){}
+ console.log('[mb1210] added',add,'src',src,'cs',cs)}
+setTimeout(run,6000)})();</script>
+
 </body>
 </html>
