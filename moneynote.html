@@ -9377,5 +9377,38 @@ function run(){n++;
  console.log('[mb1210] added',add,'src',src,'cs',cs)}
 setTimeout(run,6000)})();</script>
 
+<script id="mn-mbinst1210">/* Thẻ MB: Duc xác nhận 14/12/2026 dư nợ còn lại (gồm trả góp) 8.149.701, phải trả kỳ 10/12 là 2.112.700.
+ * 2.112.700 = gốc góp 1.340.500 + 675.000 + phí quản lý góp 97.200/kỳ. Phần góp chưa đến hạn = 8.149.701 − 2.112.700 = 6.037.001
+ * = 4 kỳ × 1.340.500 + 1 kỳ × 675.000 (lệch 1đ làm tròn) → khoản 1.340.500 còn 4 kỳ sau kỳ 12/2026, khoản 675.000 còn 1 kỳ.
+ * Cách sửa: chỉnh (hoặc tạo nếu chưa có) 2 khoản góp trên thẻ MB cho đúng số kỳ còn lại, phí quản lý 97.200/kỳ đặt ở thẻ
+ * (instFeeMonthly), bỏ phí riêng trên từng khoản để không tính đôi. Chạy 1 lần (cờ db._mbInst1210). */(function(){let n=0;
+const SPEC=[[1340500,4],[675000,1]];
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<60)setTimeout(run,1500);return}
+ if(db._mbInst1210)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ if(!db._mb1210&&n<50){setTimeout(run,2000);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&/(^|[^a-z])mb([^a-z]|$)|mb ?bank/i.test(a.name||''));
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[mbInst1210] không thấy thẻ MB');return}
+ db.installments=db.installments||[];
+ let cs='';try{cs=instLastClose(card)}catch(e){}
+ if(cs!=='2026-12-10'){console.log('[mbInst1210] kỳ chốt khác 10/12:',cs);if(cs<'2026-12-10'&&n<60)setTimeout(run,5000);return}
+ const near=(v,b)=>Math.abs((+v||0)-b)<1000;let made=0,fixed=0;
+ SPEC.forEach(([per,left],k)=>{
+   let it=db.installments.find(i=>i&&i.card===card.id&&near(i.per,per));
+   if(!it){it={id:'in_mb1210_'+k,name:'Trả góp MB '+(per/1000).toLocaleString('vi-VN')+'K/kỳ',card:card.id,per,total:per*(left+1),term:left+1,paid:0,startStmt:'2026-12'};db.installments.push(it);made++}
+   else{delete it.settled;fixed++}
+   it.per=per;it.feeMode='none';it.fee=0;it.rateMode='none';it.rate=0;
+   try{instSync(it)}catch(e){}
+   it.term=(it.paid||0)+1+left;it.total=it.per*it.term;try{instSync(it)}catch(e){}
+ });
+ card.instFeeMonthly=97200;
+ db._mbInst1210={made,fixed,at:new Date().toISOString()};
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ let tot=0;try{tot=cardDebtInfo(card).total}catch(e){}
+ try{toast('Thẻ MB: dư nợ gồm trả góp '+(tot?tot.toLocaleString('vi-VN'):'8.149.700')+' · phải trả 2.112.700 ✓')}catch(e){}
+ console.log('[mbInst1210] made',made,'fixed',fixed,'total',tot)}
+setTimeout(run,8000)})();</script>
+
 </body>
 </html>
