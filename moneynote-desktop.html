@@ -8828,5 +8828,29 @@ function run(){n++;
  console.log('[vib1130] added',add,'skipped',skip)}
 setTimeout(run,5000)})();</script>
 
+<script id="mn-inst8391">/* Bổ sung khoản trả góp thẻ đuôi 8391 (Duc gửi ảnh 14/12/2026): số GD 2604210469390150, đăng ký 21/04/2026,
+ * gốc 11.000.000, 12 kỳ × 916.667, đã ghi nợ 8 kỳ (7.333.336), còn 3.666.664, hoàn tất 21/03/2027.
+ * Phí ban đầu 7,99% = 878.900 đã thu 1 lần lúc đăng ký (tháng 4) → không cộng vào các kỳ còn lại.
+ * Không thêm nếu đã có khoản góp 916.667 trên thẻ đó. Kèm chốt số phải trả kỳ 30/11 = 13.942.631 theo sao kê. Chạy 1 lần (cờ db._inst8391). */(function(){let n=0;
+const CARD_RE=/vib/i;
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<60)setTimeout(run,1500);return}
+ if(db._inst8391)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&CARD_RE.test((a.name||'')+' '+(a.id||'')));
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[inst8391] không thấy thẻ');return}
+ db.installments=db.installments||[];
+ const has=db.installments.some(i=>i&&i.card===card.id&&Math.abs((+i.per||0)-916667)<1000);
+ if(!has){const it={id:'in_2604210469390150',name:'Trả góp 11tr (GD 2604210469390150)',card:card.id,total:11000000,per:916667,term:12,paid:8,feeMode:'none',fee:0,rateMode:'none',rate:0};
+   try{instSetStart(it,8,instLastClose(card))}catch(e){}db.installments.push(it);try{instSync(it)}catch(e){}}
+ // Sao kê VIB 30/11/2026: chốt ngày 30, hạn 25; số phải trả kỳ này = dư nợ cuối kỳ 13.942.631 (stmtOverride chỉ cho kỳ chốt 30/11)
+ if(card.stDay!==30){card.stDay=30}if(card.dueDay!==25){card.dueDay=25}
+ let cs='';try{cs=cardStmtClosed(card).closeStr}catch(e){}if(cs==='2026-11-30'){card.stmtOverride=13942631;card.stmtOverrideKey=cs}
+ db._inst8391={added:has?0:1,card:card.id,at:new Date().toISOString()};
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ try{toast(has?'Khoản góp 916.667 đã có trên '+card.name:'Đã thêm khoản góp 11tr (còn 4 kỳ × 916.667) vào '+card.name+' ✓')}catch(e){}
+ console.log('[inst8391]',has?'exists':'added',card.id)}
+setTimeout(run,5500)})();</script>
+
 </body>
 </html>
