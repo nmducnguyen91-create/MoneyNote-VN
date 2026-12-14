@@ -9268,5 +9268,53 @@ function run(){n++;const R=window.__sp1210R;
  console.log('[sp1210b] added',add,names)}
 setTimeout(run,6000)})();</script>
 
+<script id="mn-vib1130">/* Nhập giao dịch thẻ VIB Max Card theo sao kê ngày 30/11/2026 (hạn 25/12/2026), Duc gửi 14/12/2026.
+ * Sao kê: phát sinh nợ 6.590.539, phát sinh có 745.400, dư nợ cuối kỳ 13.942.631.
+ * Hai khoản Shopee đã hoàn tiền (150.200 ngày 31/10, 95.200 ngày 09/11) bù trừ với khoản hoàn nên KHÔNG nhập cả cặp.
+ * Còn lại 19 dòng: 17 chi trên thẻ (mua Shopee, phí thường niên 5.000, lãi 510.933) + 1 thu (hoàn phí hội viên 500.000).
+ * Chống trùng: mã cố định theo dòng; bỏ qua dòng đã có giao dịch cùng số tiền + CÙNG chiều, ngày = ngày giao dịch hoặc ngày hạch toán.
+ * Chờ đồng bộ cloud, chạy 1 lần (cờ db._vib1130). Không tìm thấy thẻ VIB thì không nhập. */(function(){
+// [mã, ngày GD, ngày hạch toán, số tiền, chiều, danh mục, diễn giải]
+const R=[
+[31261130000101,'2026-10-31','2026-11-01',150200,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000103,'2026-10-31','2026-11-02',109920,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000104,'2026-11-01','2026-11-03',615000,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000105,'2026-11-02','2026-11-02',5000,'out','Khác','Phí thường niên thẻ VIB'],
+[31261130000106,'2026-11-03','2026-11-05',468000,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000107,'2026-11-05','2026-11-07',79200,'out','Mua sắm','Shopee · đồ điện tử'],
+[31261130000109,'2026-11-10','2026-11-11',1693380,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000110,'2026-11-14','2026-11-15',233000,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000111,'2026-11-15','2026-11-16',413500,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000112,'2026-11-16','2026-11-18',270410,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000113,'2026-11-19','2026-11-21',399800,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000114,'2026-11-19','2026-11-22',86500,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000115,'2026-11-20','2026-11-22',226200,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000116,'2026-11-21','2026-11-23',199480,'out','Ăn uống','Shopee · đồ ăn'],
+[31261130000117,'2026-11-24','2026-11-26',388200,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000118,'2026-11-24','2026-11-26',393600,'out','Mua sắm','Shopee · mua hàng'],
+[31261130000119,'2026-11-24','2026-11-26',102816,'out','Mua sắm','Shopee · đồ điện tử'],
+[31261130000120,'2026-11-25','2026-11-25',500000,'in','Khác','Hoàn phí hội viên Max Card (VIB)'],
+[31261130000121,'2026-11-30','2026-11-30',510933,'out','Lãi vay','Lãi thẻ VIB kỳ 30/11']
+];
+let n=0;
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length||!Array.isArray(db.transactions)){if(n<60)setTimeout(run,1500);return}
+ if(db._vib1130)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&/vib/i.test(a.name||''))||db.accounts.find(a=>a&&a.id==='ac_vib');
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[vib1130] không thấy thẻ VIB');return}
+ const pre=db.transactions.slice(),used=new Set();
+ const dup=(id,d1,d2,amt,flow)=>{if(pre.some(t=>t&&+t.id===id))return true;
+   const i=pre.findIndex(t=>t&&!used.has(t)&&t.group!=='company'&&t.group!=='project'&&t.flow===flow&&Math.round(+t.amount)===amt&&(String(t.date).slice(0,10)===d1||String(t.date).slice(0,10)===d2));
+   if(i<0)return false;used.add(pre[i]);return true};
+ let add=0,skip=0;
+ R.forEach(([id,d1,d2,amt,flow,cat,desc])=>{if(dup(id,d1,d2,amt,flow)){skip++;return}
+   db.transactions.push({id,amount:amt,desc,category:cat,group:'personal',flow,date:d1,note:'',account:card.id,src:'vib1130'});add++});
+ db._vib1130={added:add,skipped:skip,card:card.id,at:new Date().toISOString()};
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ try{toast('Thẻ VIB: đã nhập '+add+' giao dịch sao kê 30/11'+(skip?' · bỏ qua '+skip+' dòng đã có':'')+' ✓')}catch(e){}
+ console.log('[vib1130] added',add,'skipped',skip)}
+setTimeout(run,5000)})();</script>
+
 </body>
 </html>
