@@ -8923,5 +8923,27 @@ function run(){n++;
  console.log('[mbInst1210] made',made,'fixed',fixed,'total',tot)}
 setTimeout(run,8000)})();</script>
 
+<script id="mn-mbinst2312">/* Thẻ MB (Master Hybrid ****4437): khoản trả góp mới Duc gửi ảnh 23/12/2026 — CTY TNHH BAO HIEM NHAN..., mã 54514644590,
+ * đăng ký 23/12/2026, 8.043.000, 6 tháng, lãi 0%. Tháng đầu 1.726.564, các tháng sau 1.340.499
+ * → gốc 8.043.000/6 ≈ 1.340.500/kỳ; phí chuyển đổi thu kỳ đầu ≈ 386.059 (1.726.564 − 1.340.505).
+ * Thẻ MB chốt ngày 10 → kỳ 1 vào sao kê chốt 10/01/2027. Không thêm nếu đã có (mã in_54514644590 hoặc góp 6 kỳ ~8.043.000).
+ * Không ghi thêm giao dịch chi 8.043.000 trên thẻ vì app đã tính dư nợ thẻ theo khoản góp (ghi cả hai sẽ bị tính nợ đôi). Chạy 1 lần (cờ db._mbInst2312). */(function(){let n=0;
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<60)setTimeout(run,1500);return}
+ if(db._mbInst2312)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&/(^|[^a-z])mb([^a-z]|$)|mb ?bank/i.test(a.name||''));
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[mbInst2312] không thấy thẻ MB');return}
+ db.installments=db.installments||[];
+ const has=db.installments.some(i=>i&&i.card===card.id&&(i.id==='in_54514644590'||(+i.term===6&&Math.abs((+i.total||0)-8043000)<10000)));
+ if(!has){const it={id:'in_54514644590',name:'Pru 2',card:card.id,total:8043000,per:1340500,term:6,paid:0,startStmt:'2027-01',feeMode:'once',fee:386059,rateMode:'none',rate:0};
+   db.installments.push(it);try{instSync(it)}catch(e){}}
+ card.stDay=card.stDay||10;card.dueDay=card.dueDay||25;
+ db._mbInst2312={added:has?0:1,at:new Date().toISOString()};
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}
+ try{toast(has?'Khoản góp Pru 2 đã có trên '+card.name:'Đã thêm khoản góp Pru 2 8.043.000 (6 kỳ) vào '+card.name+' ✓')}catch(e){}
+ console.log('[mbInst2312]',has?'exists':'added')}
+setTimeout(run,9000)})();</script>
+
 </body>
 </html>
