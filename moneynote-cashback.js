@@ -202,7 +202,7 @@ body.dark .mncb-ok,body.dark .mncb-pill{color:#5fd39f}body.dark .mncb-warn{color
 
 function catList(extra){
   const set=new Set();
-  document.querySelectorAll('#personal-cat-sel option').forEach(o=>{if(o.value&&o.value!=='all')set.add(o.value)});
+  document.querySelectorAll('#personal-cat-sel option').forEach(o=>{if(o.value&&o.value!=='all'&&o.value!=='__cap')set.add(o.value)});
   if(!set.size)['Ăn uống','Di chuyển','Mua sắm','Giáo dục','Y tế','Gia đình','Điện','Nước','Internet','Điện thoại','Thuê nhà','Bảo hiểm','Giải trí'].forEach(c=>set.add(c));
   (db.transactions||[]).forEach(t=>{if(t&&t.flow==='out'&&t.group!=='company'&&t.category)set.add(cn(t.category))});
   (extra||[]).forEach(c=>c&&set.add(c));

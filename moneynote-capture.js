@@ -3,7 +3,9 @@
  *   inbox/{mã bí mật}/items/{id} · { noiDung: "App\nTiêu đề\nNội dung" }   (chỉ cho tạo, không ai đọc được ngoài chủ tài khoản)
  * App mở lên thì lấy tin về, lọc OTP/quảng cáo, chống trùng, tự ghi vào sổ rồi xoá tin khỏi hộp.
  * Tin chưa chắc chắn (chưa biết tài khoản, có thể trùng, có thể tự chuyển khoản…) nằm ở danh sách "Chờ xem lại".
- * Trạng thái: db._cap = {on, tok, map:{khoá nguồn: id tài khoản}, seen:[…]} · db._capPend = [{id, raw, app, at, it, key, why}]
+ * Trạng thái: db._cap = {on, tok, map:{khoá nguồn: id tài khoản}, seen:[…], learn:{nơi bán: [mô tả, danh mục]}, me:{name, tk:{id tài khoản: số cuối}},
+ *   bal:{id tài khoản: số dư ngân hàng báo}} · db._capPend = [{id, raw, app, at, it, key, why}]
+ * Nhật ký 20 tin gần nhất chỉ nằm trên máy (localStorage ftCapLog), không đồng bộ.
  */
 (function(){
 'use strict';
@@ -39,6 +41,32 @@ function amounts(raw){
   const sg=pick(new RegExp('(?<![\\w.,])([+\\-−])\\s?('+NUM+')(?![\\d])','g'));
   if(sg.length)return sg;
   return pick(new RegExp('(?<![\\w.,+\\-])()(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,}(?=\\s?(?:vnd|d|dong)\\b))(?![\\d])','g'))}
+/* số dư ngân hàng báo trong tin; tin thẻ (hạn mức) không tính */
+function balance(raw){
+  const m=new RegExp('(?<!(?:bien dong|thay doi|thong bao) )(?:so du|\\bsd(?:c|kd)?\\b)(?:\\s*(?:cuoi|kha dung|hien tai|moi|la|sau gd|sau giao dich|tai khoan|tk))*\\s*[:=]?\\s*([+\\-−]?)\\s?('+NUM+'|0(?=\\s?(?:vnd|d\\b)))(?!\\d)').exec(nz(raw));
+  return m?(/[-−]/.test(m[1])?-1:1)*m[2].replace(/[.,]/g,''):null}
+/* nơi bán quen → danh mục (chỉ khoản chi). Món ăn xét trước vì ShopeeFood, GrabFood cũng chứa Shopee, Grab.
+   “be”, “xanh” là chữ thường gặp nên chỉ nhận khi đứng đúng kiểu tên hãng. ShopeePay là ví, không tính là mua sắm. */
+const SHOPS=[
+  ['Ăn uống',/shopee\s?food|grab\s?food|\bbe\s?food|baemin|loship|highlands|starbucks|phuc long|the coffee house|katinat|\bkfc\b|lotteria|jollibee|mcdonald|pizza|\ban (?:trua|sang|toi)\b/],
+  ['Mua sắm',/shopee(?!\s?pay)|lazada|\btiki\b|tik\s?tok\s?shop|\bsendo\b|grab\s?mart|dien may xanh|the\s?gioi\s?di\s?dong/],
+  ['Di chuyển',/\bgrab(?!\s?pay)|xanh\s?sm|green\s?sm|\bgsm\b|di chuyen xanh|\bbe\s?(?:group|bike|car|taxi|delivery)\b|gojek|vinasun|mai linh|\btaxi\b|\bvetc\b|\bepass\b|petrolimex|pvoil|\bdo xang\b/]];
+function shopCat(body,desc){
+  const n=nz(body),d=nz(desc).trim();
+  for(const [c,re] of SHOPS)if(re.test(n))return c;
+  return /^(?:be|xanh)$/.test(d)||/\btai (?:be|xanh)\s*(?:$|[.,;|*]|luc\b|ngay\b)/.test(n)?'Di chuyển':''}
+/* mô tả lưu vào sổ: tên hãng quen, hoặc bỏ tiền tố công ty, mã giao dịch và chữ in hoa; tối đa 36 ký tự */
+const BRANDS=[[/shopee\s?food/,'ShopeeFood'],[/grab\s?food/,'GrabFood'],[/\bbe\s?food/,'BeFood'],[/grab\s?mart/,'GrabMart'],[/shopee\s?pay/,'ShopeePay'],[/shopee/,'Shopee'],[/\bgrab/,'Grab'],
+  [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b|^xanh$/,'Green SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
+function brief(d){
+  const n=nz(d).trim();if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
+  let t=String(d).replace(/\.?\s*CT\s+tu\s+\d[\s\S]*$/i,'').replace(/\bMBVCB\b|[A-Za-z]*\d{5,}[A-Za-z0-9]*/gi,' ').replace(/(\S)\s+(?:chuyen tien|chuyển tiền|chuyen khoan|chuyển khoản|ck)\s*\.?\s*$/i,'$1').replace(/^\s*(?:ctcp|c[oô]ng ty|cty|cong ty)\s+(?:(?:tnhh|cp|cổ phần|co phan|mtv|một thành viên)\s+)*/i,'').replace(/\s+/g,' ').replace(/^[\s,.;:|*–-]+|[\s,.;:|*–-]+$/g,'');
+  if(!t)return String(d).slice(0,36);
+  if(!/\p{Ll}/u.test(t))t=t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
+  if(t.length>36){t=t.slice(0,36);const i=t.lastIndexOf(' ');t=(i>18?t.slice(0,i):t)+'…'}
+  return t.charAt(0).toUpperCase()+t.slice(1)}
+/* ghi chú lưu vào sổ: chỉ nguồn tin, ví dụ “Tự ghi · VPBank” */
+const src=app=>!app?'Tự ghi':('Tự ghi · '+String(app).replace(/^MyVIB$/i,'VIB').replace(/\s+(?:neo|digibank|digi|mobile|plus|ipay|by vib)$/i,'')).slice(0,30);
 /* → null nếu không phải tin giao dịch · {it, why:[lý do cần xem lại], key} */
 /* ô chữ trong phím tắt không xuống dòng được thì App, Tiêu đề, Nội dung dính liền một dòng: tách lại theo tên app */
 const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|max(?: by vib)?|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
@@ -47,24 +75,35 @@ function unglue(raw){
   const m=APPS.exec(raw);if(!m)return raw;
   const body=raw.slice(m[0].length).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2');
   return body?m[1]+'\n'+body:raw}
+/* tin cho thấy tiền đi giữa các tài khoản của chính mình → {other: id tài khoản kia nếu biết}.
+   Nội dung chuyển cho người khác thường tự kèm tên mình, nên khoản chi chỉ xét tên khi đứng sau “đến, tới, cho, người nhận”. */
+function mine(n,desc,flow,account,own){
+  const me=cfg().me||{},T=me.tk||{};
+  const toks=(n.match(/(?:\b(?:tk|stk|tai khoan|so tk|the)\s*:?\s*)[\dx*]{4,}|[\dx*]{6,}/g)||[]).map(s=>s.replace(/^.*[^\dx*]/,''));
+  const hit=(db.accounts||[]).filter(a=>a.id!==account&&/^\d{4,}$/.test(T[a.id]||'')&&!(own&&T[a.id].endsWith(own))&&toks.some(t=>t.endsWith(T[a.id])));
+  if(hit.length)return {other:hit.length===1?hit[0].id:''};
+  const nm=nz(me.name).replace(/\s+/g,' ').trim();if(nm.length<5)return null;
+  const i=n.search(/\bnd\b|noi dung|\btu\b/),t=(i<0?nz(desc):n.slice(i)).replace(/\s+/g,' ');
+  return flow==='in'?(t.includes(nm)?{other:''}:null):(new RegExp('\\b(?:den|toi|cho|nguoi nhan|nguoi huong|thu huong)\\b[^.;|]{0,30}'+nm.replace(/[^a-z0-9 ]/g,'.')).test(n)?{other:''}:null)}
+let skipWhy='';
 function parse(raw,at){
   raw=unglue(raw);
   const lines=raw.split('\n').map(s=>s.trim()).filter(Boolean);
   const app=lines[0]||'',n=nz(raw);
-  if(OTP.test(n))return null;
-  const am=amounts(raw);if(!am.length)return null;
+  skipWhy='';if(OTP.test(n)){skipWhy='Có mã xác thực hoặc mật khẩu';return null}
+  const am=amounts(raw);if(!am.length){skipWhy='Không thấy số tiền';return null}
   const signed=!!am[0].sign;
-  if(!signed&&(PROMO.test(n)||DUE.test(n)||!BANKWORD.test(n)))return null;
+  if(!signed){skipWhy=PROMO.test(n)?'Tin quảng cáo':DUE.test(n)?'Tin nhắc nợ, sao kê':!BANKWORD.test(n)?'Không phải tin giao dịch':'';if(skipWhy)return null}
   const why=[];
-  if(am.length>1)why.push('Có nhiều số tiền trong tin');
+  if(am.length>1)why.push('Có nhiều số tiền');
   if(/\b(?:usd|eur|jpy|sgd|thb)\b|\$|€/.test(n))why.push('Có thể là ngoại tệ');
   if(signed&&PROMO.test(n))why.push('Có thể là tin quảng cáo');
-  let flow;
+  let flow,self=false;
   if(signed)flow=am[0].sign==='+'?'in':'out';
   else{
     const i=/nhan tien|nhan duoc|da nhan|ghi co|hoan tien|hoan tra|cong tien/.test(n),o=/thanh toan|ghi no|chuyen tien|da chuyen|chi tieu|tru tien|\bmua\b/.test(n);
     flow=i&&!o?'in':'out';if(i===o)why.push('Chưa rõ thu hay chi')}
-  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien|rut tien|nop tien/.test(n))why.push('Có thể là chuyển giữa các tài khoản');
+  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien(?! dien thoai)|rut tien|nop tien|noi bo|tu chuyen|cung chu|giua (?:cac|hai) tai khoan/.test(n)){why.push('Có thể là tự chuyển');self=true}
   /* mô tả, danh mục, ngày: dùng lại bộ đọc tin của ô Nhập nhanh */
   let g=null;try{const body=lines.slice(1).join(' ');g=(window.ftParseQuick(body+(/so du|\bsd\b|giao dich|vnd/.test(nz(body))?'':' giao dịch VND'))||[])[0]}catch(e){}
   const d0=iso(new Date(at));let date=g&&g.date||d0;const gap=(dayN(date)-dayN(d0))/DAY;if(!(gap>=-5&&gap<=1))date=d0;
@@ -73,6 +112,7 @@ function parse(raw,at){
   if(!desc||g.src!=='sms'||desc===category||/^(?:bạn|quý khách) đã/i.test(desc)){
     const last=lines[lines.length-1],m=/(?:^|\s)(?:cho|tại|tới|đến|từ)\s+(\S.*?)[.\s]*$/i.exec(last);desc=(m?m[1]:last).slice(0,80);redo=true}
   if(redo){try{const g2=window.ftParseQuick((flow==='in'?'+':'-')+am[0].v+' VND giao dịch. ND: '+desc)[0];if(g2)category=g2.category}catch(e){}}
+  if(flow==='out')category=shopCat(lines.slice(1).join(' '),desc)||category;
   /* tài khoản: đã học > khớp tên app với tên tài khoản cùng loại */
   /* app Max của VIB chỉ dành cho thẻ tín dụng */
   let card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
@@ -85,36 +125,93 @@ function parse(raw,at){
     let hit=find(card);
     /* ngân hàng chỉ có thẻ trong sổ và tin không nói rõ số tài khoản → ghi vào thẻ đó */
     if(!hit.length&&!card&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n)){hit=find(true);if(hit.length===1)card=true}
-    if(hit.length===1)account=hit[0].id;else why.push('Chưa biết ghi vào tài khoản nào')}
-  if(card&&flow==='in')why.push('Tiền vào thẻ: hoàn tiền hay trả nợ thẻ?');
-  return {it:{amount:am[0].v,flow,desc:desc.charAt(0).toUpperCase()+desc.slice(1),category,account,date},why,key,app}}
+    if(hit.length===1)account=hit[0].id;else why.push('Chưa rõ tài khoản')}
+  if(card&&flow==='in')why.push('Hoàn tiền hay trả thẻ?');
+  const m=mine(n,desc,flow,account,tm&&tm[1]);if(m&&!self){self=true;why.push('Có thể là tự chuyển')}
+  /* cách bạn đã sửa trước đây thắng mọi danh mục đoán sẵn; ca = bản app tự điền, để biết khi nào bạn sửa */
+  let d=brief(desc);const k=flow+'|'+nz(d),L=(cfg().learn||{})[k];if(L){d=L[0];category=L[1]}
+  return {it:{amount:am[0].v,flow,desc:d,category,account,date,ca:[k,d,category]},why,key,app,self,other:m?m.other:'',bal:card?null:balance(raw)}}
+/* bạn sửa mô tả hoặc danh mục của khoản tự ghi → nhớ cho lần sau. Trả về mô tả vừa nhớ */
+function learn(){
+  let got='';
+  (db.transactions||[]).forEach(t=>{
+    if(!t.ca||t.src!=='cap'||!t.ca[0].startsWith(t.flow+'|')||t.group!=='personal'||(t.desc===t.ca[1]&&t.category===t.ca[2]))return;
+    const L={...(cfg().learn||{})};delete L[t.ca[0]];L[t.ca[0]]=[t.desc,t.category];
+    db._cap={...cfg(),learn:Object.fromEntries(Object.entries(L).slice(-200))};t.ca=[t.ca[0],t.desc,t.category];got=t.desc+' · '+t.category});
+  return got}
+/* đối chiếu số dư: v ngân hàng báo, d = sổ trừ ngân hàng, ok = mức lệch bạn đã chấp nhận.
+   Các tin sát nhau có thể đến ngược thứ tự nên giữ số dư của 2 phút gần nhất, khớp một số là được. */
+function noteBal(id,v,at){
+  if(!id||v==null)return;const a=(db.accounts||[]).find(x=>x.id===id);if(!a||a.type==='credit')return;
+  const B=cfg().bal||{},o=B[id]||{};if(o.at>at+12e4)return;
+  const c=[...(o.c||[]).filter(x=>Math.abs(x[1]-at)<12e4&&x[1]!==at),[v,at]].sort((x,y)=>x[1]-y[1]).slice(-8),z=c[c.length-1];
+  db._cap={...cfg(),bal:{...B,[id]:{v:z[0],at:z[1],c,ok:o.ok||0,wait:1}}}}
+function balCheck(){
+  const B=cfg().bal||{},out=[];
+  (db.accounts||[]).forEach(a=>{
+    const b=B[a.id];if(!b)return;
+    const now=acctBalance(a);
+    if(b.wait){
+      if(pend().some(p=>p.it.account===a.id||p.it.other===a.id))return;
+      const m=(b.c||[]).find(x=>now-x[0]===(b.ok||0));b.d=now-(m?m[0]:b.v);delete b.wait}
+    else if(now-b.v===(b.ok||0))b.d=b.ok||0;   // đã bổ sung khoản thiếu
+    out.push({a,b,off:b.d!==(b.ok||0)})});
+  return out}
+const offs=()=>balCheck().filter(x=>x.off);
+const offTxt=x=>x.a.name+' lệch '+fm(Math.abs(x.b.d-(x.b.ok||0)));
+/* nhật ký 20 tin */
+const logs=()=>{try{return JSON.parse(localStorage.getItem('ftCapLog'))||[]}catch(e){return[]}};
+function log(raw,at,r,why){try{localStorage.setItem('ftCapLog',JSON.stringify([{at,r,why,t:OTP.test(nz(raw))?'(đã ẩn nội dung)':raw.slice(0,220)},...logs()].slice(0,20)))}catch(e){}}
 /* so với sổ hiện có */
 function check(p){
   const {it}=p,near=t=>t.amount===it.amount&&Math.abs(dayN(t.date)-dayN(it.date))<=DAY;
   const T=db.transactions||[];
-  if(T.some(t=>near(t)&&t.src!=='cap'&&(t.flow===it.flow||t.flow==='xfer')))p.why.push('Trong sổ đã có khoản cùng số tiền');
+  if(T.some(t=>near(t)&&t.src!=='cap'&&(t.flow===it.flow||t.flow==='xfer')))p.why.push('Có thể đã ghi rồi');
+  else if(T.some(t=>near(t)&&t.src==='cap'&&t.flow==='xfer'&&it.account&&(it.flow==='in'?t.to:t.from)===it.account))p.why.push('Có thể đã ghi rồi');
   const op=T.find(t=>near(t)&&t.src==='cap'&&t.flow!=='xfer'&&t.flow!==it.flow&&t.account!==it.account);
   /* trả đúng số tiền sao kê của thẻ → là trả thẻ, không phải khoản chi mới */
   const cc=it.flow==='out'&&(db.accounts||[]).find(a=>{if(a.type!=='credit'||a.id===it.account)return false;try{return cardStmtClosed(a).stmt===it.amount}catch(e){return false}});
-  if(cc){p.card=cc.id;p.why.push('Đúng bằng số phải trả của thẻ '+cc.name)}
-  if(op){p.pair=op.id;p.why.push('Có thể là tự chuyển khoản, khớp với “'+op.desc+'”')}
+  if(cc){p.card=cc.id;p.why.push('Có thể là trả thẻ '+cc.name)}
+  if(op){p.pair=op.id;p.why.push('Có thể là tự chuyển, khớp “'+op.desc+'”')}
   return p}
+let fresh=[];   // id các khoản vừa tự ghi, để hiện bảng “Vừa ghi”
 function push(it,at,h,app){
   const id=at+h%997;if((db.transactions||[]).some(t=>t.id===id))return;
-  db.transactions.push({id,amount:it.amount,desc:it.desc,category:it.category,group:'personal',flow:it.flow,date:it.date,note:'Tự ghi từ thông báo '+app,account:it.account,src:'cap'})}
+  db.transactions.push({id,amount:it.amount,desc:it.desc,category:it.category,group:'personal',flow:it.flow,date:it.date,note:src(app),account:it.account,src:'cap',...(it.ca?{ca:it.ca}:{})})}
+/* tự chuyển giữa hai tài khoản của mình không phải thu hay chi: tin trừ và tin cộng cùng số tiền, khác tài khoản,
+   cách nhau tối đa 10 phút → gộp thành một khoản chuyển. Có hơn một khoản khớp hoặc còn nghi vấn khác thì để người dùng chọn. */
+const name=id=>((db.accounts||[]).find(a=>a.id===id)||{}).name||'';
+const xferDesc=to=>{const a=(db.accounts||[]).find(x=>x.id===to);return a&&a.type==='credit'?'Trả thẻ '+a.name:'Chuyển khoản'};
+function pairUp(p,at){
+  const {it}=p,ok=/^(?:Có thể là (?:tự chuyển|trả thẻ)|Hoàn tiền hay trả thẻ)/;
+  if(!it.account||p.why.some(w=>!ok.test(w)))return 0;
+  const fit=(o,t)=>o.amount===it.amount&&o.account&&o.account!==it.account&&o.flow!==it.flow&&Math.abs(t-at)<=6e5;
+  const T=(db.transactions||[]).filter(t=>t.src==='cap'&&/^(?:in|out)$/.test(t.flow)&&fit(t,+t.id));
+  const P=pend().filter(q=>fit({...q.it,flow:q.dir},q.at)&&q.why.every(w=>ok.test(w)));
+  if(T.length+P.length!==1)return 0;
+  const o=T[0]||P[0].it,id=T[0]?T[0].id:P[0].at+P[0].h%997,to=it.flow==='in'?it.account:o.account;
+  const x={id,amount:it.amount,desc:xferDesc(to),category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:'Tự ghi',from:it.flow==='in'?o.account:it.account,to,src:'cap'};
+  db.transactions=(db.transactions||[]).filter(t=>t.id!==id).concat(x);
+  if(P[0])db._capPend=pend().filter(q=>q!==P[0]);
+  fresh=[id,...fresh.filter(i=>i!==id)];return id}
 /* trả về 'saved' | 'pending' | 'skip' */
 function take(raw,at){
   raw=String(raw||'').trim().slice(0,2000);if(!raw)return'skip';
+  learn();
   const h=hash(raw);db._cap=cfg();
   /* app ngân hàng hay phát lại cùng một tin trong vài phút; xoá hộp lỗi thì tin cũ cũng quay lại đúng giờ cũ */
   const seen=(db._cap.seen||[]).filter(x=>Date.now()-x[1]<30*DAY);
-  if(seen.some(x=>x[0]===h&&Math.abs(x[1]-at)<6e5))return'skip';
-  const p=parse(raw,at);if(!p)return'skip';
+  if(seen.some(x=>x[0]===h&&Math.abs(x[1]-at)<6e5)){log(raw,at,'skip','Tin lặp lại');return'skip'}
+  const p=parse(raw,at);if(!p){log(raw,at,'skip',skipWhy);return'skip'}
   seen.push([h,at]);db._cap={...db._cap,seen:seen.slice(-300)};
-  check(p);
-  if(!p.why.length){push(p.it,at,h,p.app);return'saved'}
+  check(p);noteBal(p.it.account,p.bal,at);
+  if(pairUp(p,at)){log(raw,at,'saved','Chuyển khoản giữa hai tài khoản');return'saved'}
+  if(!p.why.length){push(p.it,at,h,p.app);fresh.unshift(at+h%997);log(raw,at,'saved',p.it.category+' · '+name(p.it.account));return'saved'}
+  const dir=p.it.flow;
+  /* đã rõ là tự chuyển thì điền sẵn loại, chỉ còn chọn tài khoản kia; rút tiền mặt thì về ví tiền mặt */
   if(p.card)p.it={...p.it,flow:'xfer',other:p.card};
-  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir:p.card?'out':p.it.flow}];return'pending'}
+  else if(p.self&&!p.pair){const c=(db.accounts||[]).filter(a=>a.type==='cash');p.it={...p.it,flow:'xfer',other:p.other||(/rut tien/.test(nz(raw))&&c.length===1?c[0].id:'')}}
+  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir,bal:p.bal}];log(raw,at,'pending',p.why.join(' · '));return'pending'}
 
 /* ── Hộp nhận tin trên Firebase ── */
 let busy=false,lastMsg='';
@@ -136,24 +233,65 @@ async function drain(){
     for(const d of docs)if(d._k!=='err')await api(d.name,{method:'DELETE'}).catch(()=>{});
     lastMsg='';
     if(docs.length)localStorage.setItem('ftCapAt',String(Date.now()));
-    if(c.saved)toast('Đã tự ghi '+c.saved+' giao dịch'+(c.pending?' · '+c.pending+' khoản chờ xem lại':'')+' ✓');
-    else if(c.pending)toast(c.pending+' khoản chờ xem lại');
+    if(!c.saved&&c.pending)toast(c.pending+' khoản chờ xem lại');
   }catch(e){lastMsg=e.status===403?'Firebase chưa cho phép: hãy thêm quy tắc hộp nhận tin.':'Chưa lấy được tin ('+e.message+')'}
   finally{busy=false;render()}}
 
 /* ── Giao diện ── */
 const esc=s=>escH(s);
 const btn=(t,fn,main)=>'<button type="button" class="btn'+(main?' btn-primary':'')+'" style="min-height:44px;font-size:15px" onclick="'+fn+'">'+t+'</button>';
+/* Theo thang của app (#type-lock): 20 số chính · 17 tiêu đề cửa sổ · 16 tên khoản · 15 nội dung, nút · 13 nhãn; nút cao 52, dòng cao 60 */
+const css=document.createElement('style');css.textContent=
+'#cap-banner{position:fixed;left:14px;right:86px;max-width:340px;bottom:calc(122px + env(safe-area-inset-bottom));z-index:90;min-height:52px;border:none;border-radius:26px;padding:8px 18px;background:var(--navy);color:#fff;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:-.3px;box-shadow:0 6px 20px rgba(10,20,32,.28);cursor:pointer}'
++'body.dark #cap-banner{color:var(--bg)}'
++'#cap-fresh{position:fixed;left:10px;right:10px;max-width:430px;margin:0 auto;bottom:calc(108px + env(safe-area-inset-bottom));z-index:95;background:var(--card);color:var(--text);border:1px solid var(--bdr);border-radius:20px;padding:14px 16px 16px;box-shadow:0 14px 44px rgba(10,20,32,.32)}'
++'body:has(#cap-fresh) #qa-bubble{visibility:hidden!important}'
++'#cap-fresh h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.3px}'
++'#cap-fresh .cf-l{max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch}'
++'#cap-fresh .cf-r{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:8px 0;border:0;border-top:1px solid var(--bdr);background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}'
++'.cap-n{font-size:16px;font-weight:600;letter-spacing:-.3px;line-height:1.3}.cap-s{font-size:15px;color:var(--muted);line-height:1.3;margin-top:1px}'
++'.cap-a{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}'
++'#cap-fresh .cf-t{flex:1;min-width:0}#cap-fresh .cf-t>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cap-fresh .cf-e{font-size:20px;color:var(--muted)}'
++'#cap-fresh .cf-b{display:flex;gap:10px;margin-top:12px}#cap-fresh .cf-b .btn{min-height:52px;font-size:15px!important;border-radius:14px}'
++'#cap-modal .cap-c{border:1px solid var(--bdr);border-radius:15px;padding:14px;margin-bottom:12px}'
++'#cap-modal .cap-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}'
++'#cap-modal .cap-w{font-size:15px;color:#b86a00;margin-top:4px}body.dark #cap-modal .cap-w{color:#f0a94a}'
++'#cap-modal .cap-i{border-top:1px solid var(--bdr);padding:12px 0}#cap-modal .cap-i:first-of-type{border-top:0}#cap-modal .cap-p{font-size:15px;line-height:1.5;color:var(--muted);margin-bottom:12px;overflow-wrap:anywhere}'
++'.cap-k{font-size:15px;font-weight:600}.cap-k.saved{color:var(--green)}.cap-k.pending,.cap-off{color:#b86a00}body.dark .cap-k.pending,body.dark .cap-off{color:#f0a94a}.cap-k.skip{color:var(--muted)}'
++'#cap-fresh .cap-off{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;font-family:inherit;font-size:15px;font-weight:600;text-align:left;padding:0;cursor:pointer}'
++'#cap-modal .form-group{margin:8px 0 0!important}#cap-modal select.form-input{width:100%}'
++'#cap-modal summary{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--muted)}#cap-modal details>div{font-size:15px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}'
++'#cap-modal summary::before{content:"▸";margin-right:8px}#cap-modal details[open] summary::before{content:"▾"}';
+document.head.appendChild(css);
+/* bảng “Vừa ghi”: ở lại tới khi bấm Đóng; chạm một dòng để sửa khoản đó */
+function renderFresh(){
+  let el=document.getElementById('cap-fresh');const T=fresh.map(id=>(db.transactions||[]).find(t=>t.id===id)).filter(Boolean),n=pend().length;
+  if(!T.length){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='cap-fresh';document.body.appendChild(el)}
+  const O=offs();
+  el.innerHTML='<h3>Đã tự ghi '+T.length+' giao dịch</h3><div class="cf-l">'+T.map(t=>'<button type="button" class="cf-r" onclick="openEditTx('+t.id+')"><div class="cf-t"><div class="cap-n">'+esc(t.desc)+'</div><div class="cap-s">'+esc(t.flow==='xfer'?name(t.from)+' → '+name(t.to):t.category+' · '+name(t.account))+'</div></div><div class="cap-a" style="color:var(--'+(t.flow==='in'?'green':t.flow==='out'?'red':'text')+')">'+(t.flow==='in'?'+':t.flow==='out'?'−':'')+fm(t.amount)+'</div><span class="cf-e" aria-label="Sửa">›</span></button>').join('')+'</div>'
+    +(O.length?'<button type="button" class="cap-off" onclick="capBal()">'+esc(O.map(offTxt).join(' · '))+', có thể thiếu một khoản ›</button>':'')
+    +'<div class="cf-b">'+btn(T.length>1?'Hoàn tác cả '+T.length:'Hoàn tác','capUndo()')+btn('Đóng','capSeen()',!n)+(n?btn('Xem '+n+' chờ','capSeen();capReview()',1):'')+'</div>'}
+window.capSeen=()=>{fresh=[];render()};
+/* hoàn tác: rút khỏi sổ, đưa về “Chờ xem lại” để sửa rồi ghi lại hoặc bỏ */
+window.capUndo=function(){
+  const T=fresh.map(id=>(db.transactions||[]).find(t=>t.id===id)).filter(Boolean);
+  db.transactions=(db.transactions||[]).filter(t=>!T.includes(t));
+  db._capPend=[...pend(),...T.map(t=>{const x=t.flow==='xfer';return {id:t.id+'-0',raw:'',at:t.id,h:0,app:String(t.note||'').replace(/^Tự ghi(?: · )?/,''),
+    it:{amount:t.amount,desc:t.desc,category:x?'Khác':t.category,flow:t.flow,date:t.date,account:x?t.from:t.account,...(x?{other:t.to}:{}),...(t.ca?{ca:t.ca}:{})},key:'',why:['Bạn vừa hoàn tác'],dir:x?'out':t.flow}})];
+  fresh=[];save();try{renderAll()}catch(e){}render();toast('Đã đưa '+T.length+' khoản về Chờ xem lại')};
 function render(){
-  let bn=document.getElementById('cap-banner');const n=pend().length;
-  if(!n){if(bn)bn.remove()}
-  else{if(!bn){bn=document.createElement('button');bn.id='cap-banner';bn.type='button';bn.onclick=()=>capReview();
-      bn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:90;border:none;border-radius:22px;padding:11px 18px;background:var(--navy);color:#fff;font:600 15px inherit;font-family:inherit;box-shadow:0 6px 20px rgba(10,20,32,.28);white-space:nowrap;cursor:pointer';document.body.appendChild(bn)}
-    bn.textContent=n+' giao dịch chờ xem lại'}
+  learn();
+  renderFresh();
+  let bn=document.getElementById('cap-banner');const n=pend().length,O=offs();
+  if(!n&&!O.length||document.getElementById('cap-fresh')){if(bn)bn.remove()}
+  else{if(!bn){bn=document.createElement('button');bn.id='cap-banner';bn.type='button';document.body.appendChild(bn)}
+    bn.onclick=()=>n?capReview():capBal();bn.textContent=n?n+' giao dịch chờ xem lại':offTxt(O[0])+(O.length>1?' (+'+(O.length-1)+')':'')}
   const el=document.getElementById('cap-box');if(!el)return;const on=!!cfg().on,at=+localStorage.getItem('ftCapAt')||0;
   const st=lastMsg?'<span style="color:var(--red)">'+esc(lastMsg)+'</span>':on?(at?'Nhận tin gần nhất '+new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'Đang chờ tin đầu tiên'):'Phím tắt gửi thông báo ngân hàng, app tự ghi vào sổ';
   el.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-height:52px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600">'+(on?'Đang bật':'Đang tắt')+'</div><div style="font-size:15px;color:var(--muted);margin-top:2px">'+st+'</div></div>'
     +'<label class="switch"><input type="checkbox" aria-label="Tự ghi từ thông báo" '+(on?'checked':'')+' onchange="capToggle()"><span class="slider"></span></label></div>'
+    +(on?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+btn('Tài khoản của tôi','capMe()')+btn('Đối chiếu số dư','capBal()')+btn('Nhật ký tin','capLog()')+btn('Cách ghi đã nhớ','capLearned()')+'</div>':'')
     +(on?step(1,'Bấm <b>Chép link và mở phím tắt</b>. Phím tắt “'+SC+'” mở ra để sửa.')
       +step(2,'Xoá khối của app khác (dấu ✕) nếu phím tắt gốc vẫn đang chạy. Ở ô <b>Search</b> gõ URL, chọn <b>Get Contents of URL</b> (Lấy nội dung của URL), rồi dán link.')
       +step(3,'Mở rộng khối: <b>Method</b> chọn <b>POST</b>, <b>Request Body</b> chọn <b>JSON</b>, <b>Add new field</b> → <b>Text</b>. Ô Key gõ <b>tin</b>, ô Text chèn <b>App</b>, <b>Title</b>, <b>Notification</b>, mỗi biến một dòng.')
@@ -175,7 +313,7 @@ async function open(tok){
   catch(e){toast(e.status===403?'Firebase chưa cho phép: thêm quy tắc hộp nhận tin rồi bật lại':'Chưa bật được: '+e.message);render();return false}
   db._cap={...cfg(),on:1,tok};save();render();return true}
 window.capToggle=async function(){
-  if(cfg().on){try{await api(box(cfg().tok),{method:'DELETE'})}catch(e){}db._cap={...cfg(),on:0};lastMsg='';save();render();toast('Đã tắt tự ghi');return}
+  if(cfg().on){try{await api(box(cfg().tok),{method:'DELETE'})}catch(e){}db._cap={...cfg(),on:0};lastMsg='';localStorage.removeItem('ftCapLog');save();render();toast('Đã tắt tự ghi');return}
   if(await open(cfg().tok||newTok())){toast('Đã bật ✓');drain()}};
 window.capRegen=async function(){
   if(!confirm('Tạo link mới? Phím tắt đang dùng link cũ sẽ ngừng ghi cho tới khi dán link mới.'))return;
@@ -189,46 +327,86 @@ window.capTest=async function(){
   catch(e){toast('Chưa gửi được: '+e.message)}};
 
 const fm=v=>Number(v).toLocaleString('vi-VN');
-window.capReview=function(){
+function modal(){
   let o=document.getElementById('cap-modal');
   if(!o){o=document.createElement('div');o.id='cap-modal';o.className='modal-overlay';o.onclick=e=>{if(e.target===o)capClose()};document.body.appendChild(o)}
+  return o}
+const sheet=(title,html,b)=>{const o=modal();o.innerHTML='<div class="modal"><div class="modal-title">'+title+'</div>'+html+'<div class="btn-row">'+btn('Đóng','capClose()')+(b||'')+'</div></div>';o.classList.add('open')};
+const clock=at=>new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+window.capLog=function(){
+  const K={saved:'Đã ghi',pending:'Chờ xem lại',skip:'Bỏ qua'},L=logs();
+  sheet('Nhật ký tin','<div class="cap-p">20 tin gần nhất, chỉ lưu trên máy này. Tin có mã OTP bị chặn trước khi vào app nên không có ở đây.</div>'+(L.length?L.map(x=>'<div class="cap-i"><div class="cap-h"><span class="cap-k '+x.r+'">'+K[x.r]+'</span><span class="cap-s">'+clock(x.at)+'</span></div><div class="cap-s">'+esc(x.why||'')+'</div><details><summary>Tin gốc</summary><div>'+esc(x.t)+'</div></details></div>').join(''):'<div class="cap-p">Chưa có tin nào.</div>'))};
+window.capBal=function(){
+  const L=balCheck(),wait=Object.keys(cfg().bal||{}).length-L.length;
+  sheet('Đối chiếu số dư','<div class="cap-p">So số dư trong tin ngân hàng gần nhất với số dư trong sổ.</div>'+(L.length?L.map(x=>{const d=x.b.d,s=x.b.ok||0;
+    return '<div class="cap-i"><div class="cap-h"><div class="cap-n">'+esc(x.a.name)+'</div><div class="cap-k '+(x.off?'pending':'saved')+'">'+(x.off?'Lệch '+fm(Math.abs(d-s)):'Khớp')+'</div></div><div class="cap-s">Ngân hàng báo '+fm(x.b.v)+' lúc '+clock(x.b.at)+'</div>'
+    +(x.off?'<div class="cap-s">'+(d<s?'Sổ đang ít hơn: có thể thiếu khoản thu, hoặc một khoản chi bị ghi hai lần.':'Sổ đang nhiều hơn: có thể thiếu khoản chi, hoặc một khoản thu bị ghi hai lần.')+'</div><div class="btn-row">'+btn('Bỏ qua mức lệch này','capBalOk(\''+esc(x.a.id)+'\')')+'</div>':s?'<div class="cap-s">Đã bỏ qua mức lệch cũ '+fm(Math.abs(s))+'</div>':'')+'</div>'}).join(''):'<div class="cap-p">Chưa có tin nào kèm số dư.</div>')
+    +(wait>0?'<div class="cap-p">Có tài khoản còn khoản chờ xem lại, xử lý xong sẽ đối chiếu.</div>':''))};
+window.capBalOk=function(id){const b=(cfg().bal||{})[id];if(!b)return;b.ok=b.d;save();render();capBal()};
+window.capMe=function(){
+  const me=cfg().me||{},T=me.tk||{};
+  const inp=(id,lb,v,x)=>'<div class="form-group"><label class="form-label" for="'+id+'">'+lb+'</label><input class="form-input" id="'+id+'" value="'+esc(v||'')+'" autocomplete="off" '+x+'></div>';
+  sheet('Tài khoản của tôi','<div class="cap-p">Dùng để nhận ra khi bạn tự chuyển tiền cho mình. Khoản đó vào Chờ xem lại với loại Chuyển, không tính thu hay chi.</div>'
+    +inp('cap-me-n','Họ tên trên tài khoản',me.name,'placeholder="Ví dụ: Nguyễn Văn A"')
+    +(db.accounts||[]).filter(a=>a.type!=='cash').map(a=>inp('cap-tk-'+esc(a.id),'Số cuối '+(a.type==='credit'?'thẻ ':'tài khoản ')+esc(a.name),T[a.id],'data-tk="'+esc(a.id)+'" inputmode="numeric" maxlength="6" placeholder="4 đến 6 số cuối"')).join(''),btn('Lưu','capMeSave()',1))};
+window.capMeSave=function(){
+  const tk={};let bad=0;document.querySelectorAll('#cap-modal [data-tk]').forEach(i=>{const v=i.value.replace(/\D/g,'');if(v.length>=4)tk[i.dataset.tk]=v;else if(v)bad=1});
+  if(bad){toast('Nhập ít nhất 4 số cuối');return}
+  db._cap={...cfg(),me:{name:document.getElementById('cap-me-n').value.trim(),tk}};save();capClose();toast('Đã lưu ✓')};
+window.capLearned=function(){
+  const L=Object.entries(cfg().learn||{}).reverse();
+  sheet('Cách ghi đã nhớ','<div class="cap-p">Khi bạn sửa mô tả hoặc danh mục của một khoản tự ghi, lần sau cùng nơi đó app ghi đúng như vậy.</div>'+(L.length?L.map(([k,v],i)=>'<div class="cap-i" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(v[0])+'</div><div class="cap-s">'+esc(v[1])+'</div></div><button type="button" class="btn" style="min-height:44px;font-size:15px;flex:none;width:auto;padding:0 16px" onclick="capForget('+i+')">Quên</button></div>').join(''):'<div class="cap-p">Chưa có gì.</div>'))};
+window.capForget=function(i){const L={...(cfg().learn||{})},k=Object.keys(L).reverse()[i];delete L[k];db._cap={...cfg(),learn:L};save();capLearned()};
+/* đủ thông tin và không nghi trùng → ghi một lượt được */
+const ready=p=>!!p.it.account&&!p.pair&&!p.why.some(w=>/^(?:Có thể đã ghi|Có nhiều số tiền|Có thể là (?:ngoại tệ|tin quảng cáo)|Chưa rõ thu|Hoàn tiền hay)/.test(w))&&(p.it.flow!=='xfer'||p.it.other&&p.it.other!==p.it.account);
+window.capReview=function(){
+  const o=modal();
   const L=pend();if(!L.length){capClose();return}
-  const sel='width:100%;min-height:44px;border:1px solid var(--bdr);border-radius:10px;padding:0 10px;font:inherit;font-size:15px;background:var(--card,#fff);color:var(--text)';
-  const acSel=(p,k,ph)=>'<select aria-label="'+ph+'" style="'+sel+'" onchange="capSet(\''+p.id+'\',\''+k+'\',this.value)"><option value="">'+ph+'</option>'+(db.accounts||[]).map(a=>'<option value="'+esc(a.id)+'"'+(a.id===p.it[k]?' selected':'')+'>'+esc(a.name)+(a.type==='credit'?' (thẻ)':'')+'</option>').join('')+'</select>';
-  o.innerHTML='<div class="modal" style="max-height:86vh;overflow:auto"><div class="modal-title">Chờ xem lại · '+L.length+'</div>'+L.map(p=>{
-    const cats=[...new Set([p.it.category,...((DOMAIN_CATS.personal[p.it.flow]||[]).map(c=>c[0]))])];
-    return '<div style="border:1px solid var(--bdr);border-radius:14px;padding:14px;margin-bottom:12px">'
-    +'<div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:17px;color:var(--'+(p.it.flow==='in'?'green':'red')+')">'+(p.it.flow==='in'?'+':'−')+fm(p.it.amount)+'</b><span style="font-size:15px;color:var(--muted)">'+esc(p.app)+' · '+p.it.date.split('-').reverse().slice(0,2).join('/')+'</span></div>'
-    +'<div style="font-size:15px;margin:6px 0">'+esc(p.it.desc)+'</div><div style="font-size:15px;color:#b86a00;margin-bottom:8px">'+p.why.map(esc).join(' · ')+'</div>'
-    +'<details style="font-size:15px;color:var(--muted);margin-bottom:10px"><summary>Nội dung thông báo</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(p.raw)+'</div></details>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select aria-label="Thu hay chi" style="'+sel+'" onchange="capSet(\''+p.id+'\',\'flow\',this.value)"><option value="out"'+(p.it.flow==='out'?' selected':'')+'>Chi</option><option value="in"'+(p.it.flow==='in'?' selected':'')+'>Thu</option><option value="xfer"'+(p.it.flow==='xfer'?' selected':'')+'>Chuyển khoản / trả thẻ</option></select>'
-    +(p.it.flow==='xfer'?acSel(p,'other',p.dir==='in'?'Từ tài khoản nào':'Đến tài khoản nào'):'<select aria-label="Danh mục" style="'+sel+'" onchange="capSet(\''+p.id+'\',\'category\',this.value)">'+cats.map(c=>'<option'+(c===p.it.category?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>')+'</div>'
-    +'<div style="margin-top:8px">'+acSel(p,'account','Tài khoản nhận thông báo')+'</div>'
-    +'<div class="btn-row">'+btn('Bỏ qua','capDrop(\''+p.id+'\')')+(p.pair?btn('Là chuyển khoản','capPair(\''+p.id+'\')'):'')+btn('Ghi','capSave(\''+p.id+'\')',1)+'</div></div>'}).join('')
+  const grp=(lb,p,k,opts)=>'<div class="form-group"><label class="form-label">'+lb+'</label><select class="form-input" aria-label="'+lb+'" onchange="capSet(\''+p.id+'\',\''+k+'\',this.value)">'+opts+'</select></div>';
+  const opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
+  const acSel=(p,k,lb)=>grp(lb,p,k,opt('','Chọn',0)+(db.accounts||[]).map(a=>opt(a.id,a.name+(a.type==='credit'?' (thẻ)':''),a.id===p.it[k])).join(''));
+  o.innerHTML='<div class="modal"><div class="modal-title">Chờ xem lại · '+L.length+'</div>'+(L.filter(ready).length>1?'<div class="btn-row" style="margin:0 0 12px">'+btn('Ghi tất cả '+L.filter(ready).length+' khoản đủ thông tin','capAll()',1)+'</div>':'')+L.map(p=>{
+    const cats=[...new Set([p.it.category,...((DOMAIN_CATS.personal[p.it.flow]||[]).map(c=>c[0]))])],f=p.it.flow;
+    return '<div class="cap-c"><div class="cap-h"><div class="cap-a" style="color:var(--'+(f==='in'?'green':'red')+')">'+(f==='in'?'+':'−')+fm(p.it.amount)+'</div><div class="cap-s">'+esc(p.app||'Tự ghi')+' · '+p.it.date.split('-').reverse().slice(0,2).join('/')+'</div></div>'
+    +'<div class="cap-n" style="margin-top:4px">'+esc(p.it.desc)+'</div><div class="cap-w">'+p.why.map(esc).join(' · ')+'</div>'
+    +(p.raw?'<details><summary>Tin gốc</summary><div>'+esc(p.raw)+'</div></details>':'')
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8px">'+grp('Loại',p,'flow',opt('out','Chi',f==='out')+opt('in','Thu',f==='in')+opt('xfer','Chuyển / trả thẻ',f==='xfer'))
+    +(f==='xfer'?acSel(p,'other',p.dir==='in'?'Từ tài khoản':'Đến tài khoản'):grp('Danh mục',p,'category',cats.map(c=>opt(c,c,c===p.it.category)).join('')))+'</div>'
+    +acSel(p,'account','Tài khoản')
+    +'<div class="btn-row">'+btn('Bỏ qua','capDrop(\''+p.id+'\')')+(p.pair?btn('Chuyển khoản','capPair(\''+p.id+'\')'):'')+btn('Ghi','capSave(\''+p.id+'\')',1)+'</div></div>'}).join('')
     +'<div class="btn-row">'+btn('Đóng','capClose()')+'</div></div>';
   o.classList.add('open')};
 window.capClose=function(){const o=document.getElementById('cap-modal');if(o)o.classList.remove('open')};
 const find=id=>pend().find(p=>p.id===id);
-const done=id=>{db._capPend=pend().filter(p=>p.id!==id);save();try{renderAll()}catch(e){}render();capReview()};
-window.capSet=function(id,k,v){const p=find(id);if(!p)return;p.it[k]=v;if(k==='flow'){if(v!=='xfer')p.dir=v;p.it.category='Khác';save();capReview()}else save()};
+const done=id=>{db._capPend=pend().filter(p=>p.id!==id);learn();save();try{renderAll()}catch(e){}render();capReview()};
+window.capSet=function(id,k,v){const p=find(id);if(!p)return;p.it[k]=v;if(k==='flow'){if(v!=='xfer')p.dir=v;p.it.category='Khác';save();capReview()}else{save();if(k!=='category')capReview()}};
 window.capDrop=function(id){if(find(id))done(id)};
 window.capSave=function(id){
   const p=find(id);if(!p)return;if(!p.it.account){toast('Chọn tài khoản trước');return}
-  const x=p.it.flow==='xfer';
-  if(x&&(!p.it.other||p.it.other===p.it.account)){toast('Chọn tài khoản còn lại của khoản chuyển');return}
-  db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};   // lần sau cùng nguồn này thì tự ghi
-  if(x){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:p.it.desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:'Tự ghi từ thông báo '+p.app,from:inn?p.it.other:p.it.account,to:inn?p.it.account:p.it.other,src:'cap'})}
-  else push(p.it,p.at,p.h,p.app);done(id);toast('Đã ghi ✓')};
+  if(p.it.flow==='xfer'&&(!p.it.other||p.it.other===p.it.account)){toast('Chọn tài khoản còn lại của khoản chuyển');return}
+  commit(p);done(id);toast('Đã ghi ✓')};
+function commit(p){
+  const a=p.it.account;
+  if(p.key)db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:a}};   // lần sau cùng nguồn này thì tự ghi
+  noteBal(a,p.bal,p.at);
+  if(p.it.flow==='xfer'){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:xferDesc(inn?a:p.it.other),category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:src(p.app),from:inn?p.it.other:a,to:inn?a:p.it.other,src:'cap'})}
+  else push(p.it,p.at,p.h,p.app)}
+window.capAll=function(){
+  const L=pend().filter(ready);if(!L.length)return;
+  L.forEach(commit);db._capPend=pend().filter(p=>!L.includes(p));learn();save();try{renderAll()}catch(e){}render();capReview();toast('Đã ghi '+L.length+' khoản ✓')};
 /* hai đầu của một lần tự chuyển khoản → gộp thành 1 khoản chuyển, không tính thu/chi */
 window.capPair=function(id){
   const p=find(id);if(!p)return;if(!p.it.account){toast('Chọn tài khoản trước');return}
   const i=db.transactions.findIndex(t=>t.id===p.pair);if(i<0){toast('Không còn khoản kia trong sổ');return}
-  const o=db.transactions[i],inn=p.it.flow==='in';
-  db.transactions.splice(i,1,{id:o.id,amount:o.amount,desc:'Chuyển khoản',category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:o.note||'',from:inn?o.account:p.it.account,to:inn?p.it.account:o.account,src:'cap'});
-  db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};
-  done(id);toast('Đã gộp thành chuyển khoản ✓')};
+  const o=db.transactions[i],inn=p.dir==='in';
+  db.transactions.splice(i,1,{id:o.id,amount:o.amount,desc:xferDesc(inn?p.it.account:o.account),category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:o.note||'',from:inn?o.account:p.it.account,to:inn?p.it.account:o.account,src:'cap'});
+  if(p.key)db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};
+  noteBal(p.it.account,p.bal,p.at);done(id);toast('Đã gộp thành chuyển khoản ✓')};
 
-window.mnCapture={parse,take,drain,render};
+/* sửa hoặc xoá một khoản từ bảng “Vừa ghi” xong thì bảng cập nhật theo */
+const cm=window.closeModal;if(cm)window.closeModal=function(){const r=cm.apply(this,arguments);const g=learn();if(g)save();if(g||fresh.length||offs().length)setTimeout(()=>{render();if(g)toast('Đã nhớ cho lần sau: '+g)},50);return r};
+
+window.mnCapture={shopCat,parse,take,drain,render};
 const tick=()=>{if(document.visibilityState==='visible')drain()};
 document.addEventListener('visibilitychange',()=>setTimeout(tick,800));
 window.addEventListener('online',()=>setTimeout(tick,1500));
