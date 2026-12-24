@@ -6,7 +6,7 @@ const ASSETS = [
   'moneynote-desktop.html',
   'moneynote-desktop.js?v=274',
   'moneynote-core.js?v=43',
-  'moneynote-capture.js?v=6',
+  'moneynote-capture.js?v=7',
   'manifest.json',
   'icon-192.png',
   'icon-512.png',

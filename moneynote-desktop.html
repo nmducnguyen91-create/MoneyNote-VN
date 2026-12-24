@@ -1723,6 +1723,7 @@ html body.dark [style*="color:var(--navy)"]{color:#a8c8ec!important}
     <div style="padding:8px 12px 4px">
       <select id="personal-cat-sel" onchange="filterPersonalSel(this.value)" style="width:100%;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--card);font-size:13px;color:var(--text)">
         <option value="all">Tất cả danh mục</option>
+        <option value="__cap">Tự ghi từ thông báo</option>
         <option value="Ăn uống">Ăn uống</option>
         <option value="Di chuyển">Di chuyển</option>
         <option value="Mua sắm">Mua sắm</option>
@@ -4621,7 +4622,7 @@ function deleteTrip(){
 }
 let dailyLogLimit=10;
 function renderDailyLog(txs){
-  let filtered=personalFilter==='all'?txs:txs.filter(t=>t.category===personalFilter);
+  let filtered=personalFilter==='all'?txs:personalFilter==='__cap'?txs.filter(t=>t.src==='cap'):txs.filter(t=>t.category===personalFilter);
   const q=(document.getElementById('personal-search')?.value||'').trim().toLowerCase();
   if(q)filtered=filtered.filter(t=>((t.desc||'')+' '+(t.note||'')+' '+(t.category||'')).toLowerCase().includes(q));
   filtered=[...filtered].sort((a,b)=>b.date.localeCompare(a.date)||(b.id||0)-(a.id||0));
