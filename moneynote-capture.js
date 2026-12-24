@@ -80,7 +80,7 @@ function parse(raw,at){
   const key=(nz(app).replace(/[^a-z0-9]/g,'')||'khac')+'|'+(card?'the':'tk')+'|'+(tm?tm[1]:'');
   const A=db.accounts||[];let account=(cfg().map||{})[key];
   if(!A.some(a=>a.id===account)){
-    account=null;const head=nz(app).split(/[^a-z0-9]+/);
+    account=null;const head=nz(app).replace(/^max\b/,'max vib').split(/[^a-z0-9]+/);
     const hit=A.filter(a=>(a.type==='credit')===card&&a.type!=='cash'&&nz(a.name).split(/[^a-z0-9]+/).some(t=>t.length>=2&&!/^(?:bank|the|tai|khoan|tk|card|visa|master|tin|dung|ngan|hang|my)$/.test(t)&&head.some(h=>h.startsWith(t)||(t.length>=3&&h.includes(t))||(h.length>=2&&h!=='my'&&t.startsWith(h)))));
     if(hit.length===1)account=hit[0].id;else why.push('Chưa biết ghi vào tài khoản nào')}
   if(card&&flow==='in')why.push('Tiền vào thẻ: hoàn tiền hay trả nợ thẻ?');
