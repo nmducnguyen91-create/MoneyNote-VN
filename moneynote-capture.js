@@ -75,13 +75,16 @@ function parse(raw,at){
   if(redo){try{const g2=window.ftParseQuick((flow==='in'?'+':'-')+am[0].v+' VND giao dịch. ND: '+desc)[0];if(g2)category=g2.category}catch(e){}}
   /* tài khoản: đã học > khớp tên app với tên tài khoản cùng loại */
   /* app Max của VIB chỉ dành cho thẻ tín dụng */
-  const card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
+  let card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
   const tm=/(?:[x*]{1,}|the\s|tk\s*:?\s*)[\dx*]*?(\d{3,4})(?!\d|[.,]\d{3})/.exec(n);
   const key=(nz(app).replace(/[^a-z0-9]/g,'')||'khac')+'|'+(card?'the':'tk')+'|'+(tm?tm[1]:'');
   const A=db.accounts||[];let account=(cfg().map||{})[key];
   if(!A.some(a=>a.id===account)){
-    account=null;const head=nz(app).split(/[^a-z0-9]+/);
-    const hit=A.filter(a=>(a.type==='credit')===card&&a.type!=='cash'&&nz(a.name).split(/[^a-z0-9]+/).some(t=>t.length>=2&&!/^(?:bank|the|tai|khoan|tk|card|visa|master|tin|dung|ngan|hang|my)$/.test(t)&&head.some(h=>h.startsWith(t)||(t.length>=3&&h.includes(t))||(h.length>=2&&h!=='my'&&t.startsWith(h)))));
+    account=null;const head=nz(app).replace(/^max\b/,'max vib').split(/[^a-z0-9]+/);
+    const find=cc=>A.filter(a=>(a.type==='credit')===cc&&a.type!=='cash'&&nz(a.name).split(/[^a-z0-9]+/).some(t=>t.length>=2&&!/^(?:bank|the|tai|khoan|tk|card|visa|master|tin|dung|ngan|hang|my)$/.test(t)&&head.some(h=>h.startsWith(t)||(t.length>=3&&h.includes(t))||(h.length>=2&&h!=='my'&&t.startsWith(h)))));
+    let hit=find(card);
+    /* ngân hàng chỉ có thẻ trong sổ và tin không nói rõ số tài khoản → ghi vào thẻ đó */
+    if(!hit.length&&!card&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n)){hit=find(true);if(hit.length===1)card=true}
     if(hit.length===1)account=hit[0].id;else why.push('Chưa biết ghi vào tài khoản nào')}
   if(card&&flow==='in')why.push('Tiền vào thẻ: hoàn tiền hay trả nợ thẻ?');
   return {it:{amount:am[0].v,flow,desc:desc.charAt(0).toUpperCase()+desc.slice(1),category,account,date},why,key,app}}
