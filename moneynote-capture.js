@@ -1,5 +1,5 @@
 /* ═══ TỰ GHI TỪ THÔNG BÁO IPHONE ═══
- * Phím tắt iOS 27 (Tự động hoá → Thông báo) gửi nội dung thông báo ngân hàng vào hộp nhận tin
+ * Phím tắt iOS 27 (Tự động hoá → Thông báo) gửi thông báo ngân hàng tới /api/ghi (api/ghi.js trên Vercel), từ đó vào hộp nhận tin
  *   inbox/{mã bí mật}/items/{id} · { noiDung: "App\nTiêu đề\nNội dung" }   (chỉ cho tạo, không ai đọc được ngoài chủ tài khoản)
  * App mở lên thì lấy tin về, lọc OTP/quảng cáo, chống trùng, tự ghi vào sổ rồi xoá tin khỏi hộp.
  * Tin chưa chắc chắn (chưa biết tài khoản, có thể trùng, có thể tự chuyển khoản…) nằm ở danh sách "Chờ xem lại".
@@ -8,7 +8,6 @@
 (function(){
 'use strict';
 const PROJ='projects/fintrack-vn/databases/(default)/documents/';
-const KEY='AIzaSyAwpp6UWe7yMLqhQlOmGc2lWHOVUqQFkYQ';
 const base=()=>window.__capBase||'https://firestore.googleapis.com/v1/';
 const DAY=864e5;
 const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
@@ -80,6 +79,9 @@ function check(p){
   const T=db.transactions||[];
   if(T.some(t=>near(t)&&t.src!=='cap'&&(t.flow===it.flow||t.flow==='xfer')))p.why.push('Trong sổ đã có khoản cùng số tiền');
   const op=T.find(t=>near(t)&&t.src==='cap'&&t.flow!=='xfer'&&t.flow!==it.flow&&t.account!==it.account);
+  /* trả đúng số tiền sao kê của thẻ → là trả thẻ, không phải khoản chi mới */
+  const cc=it.flow==='out'&&(db.accounts||[]).find(a=>{if(a.type!=='credit'||a.id===it.account)return false;try{return cardStmtClosed(a).stmt===it.amount}catch(e){return false}});
+  if(cc){p.card=cc.id;p.why.push('Đúng bằng số phải trả của thẻ '+cc.name)}
   if(op){p.pair=op.id;p.why.push('Có thể là tự chuyển khoản, khớp với “'+op.desc+'”')}
   return p}
 function push(it,at,h,app){
@@ -96,7 +98,8 @@ function take(raw,at){
   seen.push([h,at]);db._cap={...db._cap,seen:seen.slice(-300)};
   check(p);
   if(!p.why.length){push(p.it,at,h,p.app);return'saved'}
-  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir:p.it.flow}];return'pending'}
+  if(p.card)p.it={...p.it,flow:'xfer',other:p.card};
+  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir:p.card?'out':p.it.flow}];return'pending'}
 
 /* ── Hộp nhận tin trên Firebase ── */
 let busy=false,lastMsg='';
@@ -136,10 +139,19 @@ function render(){
   const st=lastMsg?'<span style="color:var(--red)">'+esc(lastMsg)+'</span>':on?(at?'Nhận tin gần nhất '+new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'Đang chờ tin đầu tiên'):'Phím tắt gửi thông báo ngân hàng, app tự ghi vào sổ';
   el.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-height:52px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600">'+(on?'Đang bật':'Đang tắt')+'</div><div style="font-size:15px;color:var(--muted);margin-top:2px">'+st+'</div></div>'
     +'<label class="switch"><input type="checkbox" aria-label="Tự ghi từ thông báo" '+(on?'checked':'')+' onchange="capToggle()"><span class="slider"></span></label></div>'
-    +(on?'<div style="display:flex;gap:8px;margin-top:8px">'+btn('Chép link cho Phím tắt','capCopy()',1)+btn('Kiểm tra','capTest()')+'</div>'
+    +(on?step(1,'Bấm <b>Chép link và mở phím tắt</b>. Phím tắt “'+SC+'” mở ra để sửa.')
+      +step(2,'Xoá khối của app khác (dấu ✕) nếu phím tắt gốc vẫn đang chạy. Ở ô <b>Search</b> gõ URL, chọn <b>Get Contents of URL</b> (Lấy nội dung của URL), rồi dán link.')
+      +step(3,'Mở rộng khối: <b>Method</b> chọn <b>POST</b>, <b>Request Body</b> chọn <b>JSON</b>, <b>Add new field</b> → <b>Text</b>. Ô Key gõ <b>tin</b>, ô Text chèn <b>App</b>, <b>Title</b>, <b>Notification</b>, mỗi biến một dòng.')
+      +step(4,'Bật <b>Automation</b> (Tự động hoá) ở đầu phím tắt.')
+      +'<div style="display:flex;gap:8px;margin-top:14px">'+btn('Chép link và mở phím tắt','capAdd()',1)+btn('Kiểm tra','capTest()')+'</div>'
+      +'<div style="display:flex;margin-top:8px">'+btn('Chép lại link','capCopy()')+'</div>'
+      +'<div style="font-size:15px;color:var(--muted);line-height:1.5;margin-top:10px">Nếu iPhone đặt Hiển thị bản xem trước thông báo là "Không bao giờ" thì phím tắt có thể không đọc được số tiền.</div>'
       +(n?'<div style="display:flex;margin-top:8px">'+btn('Xem '+n+' khoản chờ','capReview()')+'</div>':'')
       +'<div style="font-size:15px;color:var(--muted);line-height:1.5;margin-top:10px">Giữ kín link này: ai có link đều gửi được tin vào hộp của bạn (nhưng không đọc được gì). <a onclick="capRegen()" style="cursor:pointer;color:var(--navy);font-weight:700">Tạo link mới</a> nếu lỡ lộ.</div>':'')}
-const link=()=>'https://firestore.googleapis.com/v1/'+box(cfg().tok)+'/items?key='+KEY;
+const SC='CTN - Ghi từ thông báo 2';
+const step=(n,t)=>'<div style="display:flex;gap:10px;margin-top:12px"><span style="width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+n+'</span><div style="font-size:15px;line-height:1.5">'+t+'</div></div>';
+const gate=()=>window.__capGate||'https://moneynote-mu.vercel.app/api/ghi';
+const link=()=>gate()+'?k='+cfg().tok;
 const newTok=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
 /* phiếu chủ hộp: quy tắc Firestore dựa vào uid ở đây để biết ai được đọc/xoá tin */
 const own=t=>api(box(t),{method:'PATCH',body:JSON.stringify({fields:{uid:{stringValue:AUTH_UID}}})});
@@ -154,10 +166,11 @@ window.capRegen=async function(){
   if(!confirm('Tạo link mới? Phím tắt đang dùng link cũ sẽ ngừng ghi cho tới khi dán link mới.'))return;
   await drain();const old=cfg().tok;if(await open(newTok())){try{await api(box(old),{method:'DELETE'})}catch(e){}capCopy()}};
 window.capCopy=async function(){try{await navigator.clipboard.writeText(link());toast('Đã chép link ✓')}catch(e){prompt('Chép link:',link())}};
+window.capAdd=async function(){await capCopy();setTimeout(()=>{location.href='shortcuts://open-shortcut?name='+encodeURIComponent(SC)},700)};
 /* gửi thử đúng như phím tắt gửi, không kèm đăng nhập */
 window.capTest=async function(){
-  try{const r=await fetch(base()+box(cfg().tok)+'/items?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{noiDung:{stringValue:'Kiểm tra MoneyNote'}}})});
-    if(!r.ok)throw new Error('HTTP '+r.status);await drain();toast(lastMsg||'Hộp nhận tin hoạt động ✓')}
+  try{const r=await fetch(link(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tin:'Kiểm tra MoneyNote'})});
+    if(!r.ok)throw new Error(((await r.json().catch(()=>({}))).ket_qua)||'HTTP '+r.status);await drain();toast(lastMsg||'Hộp nhận tin hoạt động ✓')}
   catch(e){toast('Chưa gửi được: '+e.message)}};
 
 const fm=v=>Number(v).toLocaleString('vi-VN');
