@@ -49,6 +49,18 @@ function shopCat(body,desc){
   const n=nz(body),d=nz(desc).trim();
   for(const [c,re] of SHOPS)if(re.test(n))return c;
   return /^(?:be|xanh)$/.test(d)||/\btai (?:be|xanh)\s*(?:$|[.,;|*]|luc\b|ngay\b)/.test(n)?'Di chuyển':''}
+/* mô tả lưu vào sổ: tên hãng quen, hoặc bỏ tiền tố công ty, mã giao dịch và chữ in hoa; tối đa 36 ký tự */
+const BRANDS=[[/shopee\s?food/,'ShopeeFood'],[/grab\s?food/,'GrabFood'],[/\bbe\s?food/,'BeFood'],[/grab\s?mart/,'GrabMart'],[/shopee\s?pay/,'ShopeePay'],[/shopee/,'Shopee'],[/\bgrab/,'Grab'],
+  [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b/,'Xanh SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
+function brief(d){
+  const n=nz(d).trim();if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
+  let t=String(d).replace(/\.?\s*CT\s+tu\s+\d[\s\S]*$/i,'').replace(/\bMBVCB\b|[A-Za-z]*\d{5,}[A-Za-z0-9]*/gi,' ').replace(/(\S)\s+(?:chuyen tien|chuyển tiền|chuyen khoan|chuyển khoản|ck)\s*\.?\s*$/i,'$1').replace(/^\s*(?:ctcp|c[oô]ng ty|cty|cong ty)\s+(?:(?:tnhh|cp|cổ phần|co phan|mtv|một thành viên)\s+)*/i,'').replace(/\s+/g,' ').replace(/^[\s,.;:|*–-]+|[\s,.;:|*–-]+$/g,'');
+  if(!t)return String(d).slice(0,36);
+  if(!/\p{Ll}/u.test(t))t=t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
+  if(t.length>36){t=t.slice(0,36);const i=t.lastIndexOf(' ');t=(i>18?t.slice(0,i):t)+'…'}
+  return t.charAt(0).toUpperCase()+t.slice(1)}
+/* ghi chú lưu vào sổ: chỉ nguồn tin, ví dụ “Tự ghi · VPBank” */
+const src=app=>('Tự ghi · '+String(app||'').replace(/^MyVIB$/i,'VIB').replace(/\s+(?:neo|digibank|digi|mobile|plus|ipay|by vib)$/i,'')).slice(0,30);
 /* → null nếu không phải tin giao dịch · {it, why:[lý do cần xem lại], key} */
 /* ô chữ trong phím tắt không xuống dòng được thì App, Tiêu đề, Nội dung dính liền một dòng: tách lại theo tên app */
 const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|max(?: by vib)?|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
@@ -66,7 +78,7 @@ function parse(raw,at){
   const signed=!!am[0].sign;
   if(!signed&&(PROMO.test(n)||DUE.test(n)||!BANKWORD.test(n)))return null;
   const why=[];
-  if(am.length>1)why.push('Có nhiều số tiền trong tin');
+  if(am.length>1)why.push('Có nhiều số tiền');
   if(/\b(?:usd|eur|jpy|sgd|thb)\b|\$|€/.test(n))why.push('Có thể là ngoại tệ');
   if(signed&&PROMO.test(n))why.push('Có thể là tin quảng cáo');
   let flow;
@@ -74,7 +86,7 @@ function parse(raw,at){
   else{
     const i=/nhan tien|nhan duoc|da nhan|ghi co|hoan tien|hoan tra|cong tien/.test(n),o=/thanh toan|ghi no|chuyen tien|da chuyen|chi tieu|tru tien|\bmua\b/.test(n);
     flow=i&&!o?'in':'out';if(i===o)why.push('Chưa rõ thu hay chi')}
-  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien|rut tien|nop tien/.test(n))why.push('Có thể là chuyển giữa các tài khoản');
+  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien|rut tien|nop tien/.test(n))why.push('Có thể là tự chuyển');
   /* mô tả, danh mục, ngày: dùng lại bộ đọc tin của ô Nhập nhanh */
   let g=null;try{const body=lines.slice(1).join(' ');g=(window.ftParseQuick(body+(/so du|\bsd\b|giao dich|vnd/.test(nz(body))?'':' giao dịch VND'))||[])[0]}catch(e){}
   const d0=iso(new Date(at));let date=g&&g.date||d0;const gap=(dayN(date)-dayN(d0))/DAY;if(!(gap>=-5&&gap<=1))date=d0;
@@ -96,24 +108,24 @@ function parse(raw,at){
     let hit=find(card);
     /* ngân hàng chỉ có thẻ trong sổ và tin không nói rõ số tài khoản → ghi vào thẻ đó */
     if(!hit.length&&!card&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n)){hit=find(true);if(hit.length===1)card=true}
-    if(hit.length===1)account=hit[0].id;else why.push('Chưa biết ghi vào tài khoản nào')}
-  if(card&&flow==='in')why.push('Tiền vào thẻ: hoàn tiền hay trả nợ thẻ?');
-  return {it:{amount:am[0].v,flow,desc:desc.charAt(0).toUpperCase()+desc.slice(1),category,account,date},why,key,app}}
+    if(hit.length===1)account=hit[0].id;else why.push('Chưa rõ tài khoản')}
+  if(card&&flow==='in')why.push('Hoàn tiền hay trả thẻ?');
+  return {it:{amount:am[0].v,flow,desc:brief(desc),category,account,date},why,key,app}}
 /* so với sổ hiện có */
 function check(p){
   const {it}=p,near=t=>t.amount===it.amount&&Math.abs(dayN(t.date)-dayN(it.date))<=DAY;
   const T=db.transactions||[];
-  if(T.some(t=>near(t)&&t.src!=='cap'&&(t.flow===it.flow||t.flow==='xfer')))p.why.push('Trong sổ đã có khoản cùng số tiền');
+  if(T.some(t=>near(t)&&t.src!=='cap'&&(t.flow===it.flow||t.flow==='xfer')))p.why.push('Có thể đã ghi rồi');
   const op=T.find(t=>near(t)&&t.src==='cap'&&t.flow!=='xfer'&&t.flow!==it.flow&&t.account!==it.account);
   /* trả đúng số tiền sao kê của thẻ → là trả thẻ, không phải khoản chi mới */
   const cc=it.flow==='out'&&(db.accounts||[]).find(a=>{if(a.type!=='credit'||a.id===it.account)return false;try{return cardStmtClosed(a).stmt===it.amount}catch(e){return false}});
-  if(cc){p.card=cc.id;p.why.push('Đúng bằng số phải trả của thẻ '+cc.name)}
-  if(op){p.pair=op.id;p.why.push('Có thể là tự chuyển khoản, khớp với “'+op.desc+'”')}
+  if(cc){p.card=cc.id;p.why.push('Có thể là trả thẻ '+cc.name)}
+  if(op){p.pair=op.id;p.why.push('Có thể là tự chuyển, khớp “'+op.desc+'”')}
   return p}
 let fresh=[];   // id các khoản vừa tự ghi, để hiện bảng “Vừa ghi”
 function push(it,at,h,app){
   const id=at+h%997;if((db.transactions||[]).some(t=>t.id===id))return;
-  db.transactions.push({id,amount:it.amount,desc:it.desc,category:it.category,group:'personal',flow:it.flow,date:it.date,note:'Tự ghi từ thông báo '+app,account:it.account,src:'cap'})}
+  db.transactions.push({id,amount:it.amount,desc:it.desc,category:it.category,group:'personal',flow:it.flow,date:it.date,note:src(app),account:it.account,src:'cap'})}
 /* trả về 'saved' | 'pending' | 'skip' */
 function take(raw,at){
   raw=String(raw||'').trim().slice(0,2000);if(!raw)return'skip';
@@ -155,23 +167,25 @@ async function drain(){
 /* ── Giao diện ── */
 const esc=s=>escH(s);
 const btn=(t,fn,main)=>'<button type="button" class="btn'+(main?' btn-primary':'')+'" style="min-height:44px;font-size:15px" onclick="'+fn+'">'+t+'</button>';
+/* Theo thang của app (#type-lock): 20 số chính · 17 tiêu đề cửa sổ · 16 tên khoản · 15 nội dung, nút · 13 nhãn; nút cao 52, dòng cao 60 */
 const css=document.createElement('style');css.textContent=
-'#cap-banner{position:fixed;left:14px;right:86px;max-width:340px;bottom:calc(122px + env(safe-area-inset-bottom));z-index:90;min-height:56px;border:none;border-radius:28px;padding:8px 18px;background:var(--navy);color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1.25;box-shadow:0 6px 20px rgba(10,20,32,.28);cursor:pointer}'
+'#cap-banner{position:fixed;left:14px;right:86px;max-width:340px;bottom:calc(122px + env(safe-area-inset-bottom));z-index:90;min-height:52px;border:none;border-radius:26px;padding:8px 18px;background:var(--navy);color:#fff;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:-.3px;box-shadow:0 6px 20px rgba(10,20,32,.28);cursor:pointer}'
 +'body.dark #cap-banner{color:var(--bg)}'
-+'#cap-fresh{position:fixed;left:12px;right:12px;max-width:430px;margin:0 auto;bottom:calc(108px + env(safe-area-inset-bottom));z-index:95;background:var(--card);color:var(--text);border:1px solid var(--bdr);border-radius:22px;padding:16px;box-shadow:0 14px 44px rgba(10,20,32,.32)}'
++'#cap-fresh{position:fixed;left:10px;right:10px;max-width:430px;margin:0 auto;bottom:calc(108px + env(safe-area-inset-bottom));z-index:95;background:var(--card);color:var(--text);border:1px solid var(--bdr);border-radius:20px;padding:14px 16px 16px;box-shadow:0 14px 44px rgba(10,20,32,.32)}'
 +'body:has(#cap-fresh) #qa-bubble{visibility:hidden!important}'
-+'#cap-fresh h3{margin:0 0 2px;font-size:20px;font-weight:700}#cap-fresh p{margin:0 0 6px;font-size:16px;color:var(--muted)}'
++'#cap-fresh h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.3px}'
 +'#cap-fresh .cf-l{max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch}'
-+'#cap-fresh .cf-r{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 0;border:0;border-top:1px solid var(--bdr);background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}'
-+'#cap-fresh .cf-t{flex:1;min-width:0}#cap-fresh .cf-t b{display:block;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cap-fresh .cf-t span{font-size:16px;color:var(--muted)}'
-+'#cap-fresh .cf-a{font-size:19px;font-weight:700;white-space:nowrap}#cap-fresh .cf-e{font-size:16px;font-weight:700;color:var(--navy)}'
-+'#cap-fresh .cf-b{display:flex;gap:10px;margin-top:12px}'
-+'html body #cap-fresh .btn,html body #cap-modal .modal .btn{min-height:58px!important;font-size:18px!important;border-radius:16px!important;padding:8px!important}'
-+'html body #cap-modal .modal .btn.btn-primary{flex:1.5}'
-+'html body #cap-modal .modal-title{font-size:22px!important}'
-+'html body #cap-modal select{width:100%;min-height:56px!important;border:1px solid var(--bdr);border-radius:14px!important;padding:0 14px!important;font-family:inherit;font-size:18px!important;background:var(--card,#fff);color:var(--text)}'
-+'#cap-modal label{display:block;font-size:16px;color:var(--muted);margin-top:12px}#cap-modal label select{margin-top:4px}'
-+'#cap-modal summary{min-height:44px;display:flex;align-items:center}#cap-modal summary::before{content:"▸";margin-right:8px}#cap-modal details[open] summary::before{content:"▾"}';
++'#cap-fresh .cf-r{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:8px 0;border:0;border-top:1px solid var(--bdr);background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}'
++'.cap-n{font-size:16px;font-weight:600;letter-spacing:-.3px;line-height:1.3}.cap-s{font-size:15px;color:var(--muted);line-height:1.3;margin-top:1px}'
++'.cap-a{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}'
++'#cap-fresh .cf-t{flex:1;min-width:0}#cap-fresh .cf-t>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cap-fresh .cf-e{font-size:20px;color:var(--muted)}'
++'#cap-fresh .cf-b{display:flex;gap:10px;margin-top:12px}#cap-fresh .cf-b .btn{min-height:52px;font-size:15px!important;border-radius:14px}'
++'#cap-modal .cap-c{border:1px solid var(--bdr);border-radius:15px;padding:14px;margin-bottom:12px}'
++'#cap-modal .cap-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}'
++'#cap-modal .cap-w{font-size:15px;color:#b86a00;margin-top:4px}body.dark #cap-modal .cap-w{color:#f0a94a}'
++'#cap-modal .form-group{margin:8px 0 0!important}#cap-modal select.form-input{width:100%}'
++'#cap-modal summary{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--muted)}#cap-modal details>div{font-size:15px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}'
++'#cap-modal summary::before{content:"▸";margin-right:8px}#cap-modal details[open] summary::before{content:"▾"}';
 document.head.appendChild(css);
 /* bảng “Vừa ghi”: ở lại tới khi bấm Đóng; chạm một dòng để sửa khoản đó */
 function renderFresh(){
@@ -179,7 +193,7 @@ function renderFresh(){
   if(!T.length){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='cap-fresh';document.body.appendChild(el)}
   const ac=id=>((db.accounts||[]).find(a=>a.id===id)||{}).name||'';
-  el.innerHTML='<h3>Đã tự ghi '+T.length+' giao dịch</h3><p>Chạm vào khoản cần sửa</p><div class="cf-l">'+T.map(t=>'<button type="button" class="cf-r" onclick="openEditTx('+t.id+')"><div class="cf-t"><b>'+esc(t.desc)+'</b><span>'+esc(t.category)+' · '+esc(ac(t.account||t.from))+'</span></div><div class="cf-a" style="color:var(--'+(t.flow==='in'?'green':t.flow==='out'?'red':'text')+')">'+(t.flow==='in'?'+':t.flow==='out'?'−':'')+fm(t.amount)+'</div><span class="cf-e">Sửa</span></button>').join('')+'</div>'
+  el.innerHTML='<h3>Đã tự ghi '+T.length+' giao dịch</h3><div class="cf-l">'+T.map(t=>'<button type="button" class="cf-r" onclick="openEditTx('+t.id+')"><div class="cf-t"><div class="cap-n">'+esc(t.desc)+'</div><div class="cap-s">'+esc(t.category)+' · '+esc(ac(t.account||t.from))+'</div></div><div class="cap-a" style="color:var(--'+(t.flow==='in'?'green':t.flow==='out'?'red':'text')+')">'+(t.flow==='in'?'+':t.flow==='out'?'−':'')+fm(t.amount)+'</div><span class="cf-e" aria-label="Sửa">›</span></button>').join('')+'</div>'
     +'<div class="cf-b">'+btn('Đóng','capSeen()',!n)+(n?btn('Xem '+n+' khoản chờ','capSeen();capReview()',1):'')+'</div>'}
 window.capSeen=()=>{fresh=[];render()};
 function render(){
@@ -231,17 +245,18 @@ window.capReview=function(){
   let o=document.getElementById('cap-modal');
   if(!o){o=document.createElement('div');o.id='cap-modal';o.className='modal-overlay';o.onclick=e=>{if(e.target===o)capClose()};document.body.appendChild(o)}
   const L=pend();if(!L.length){capClose();return}
-  const acSel=(p,k,ph)=>'<label>'+ph+'<select onchange="capSet(\''+p.id+'\',\''+k+'\',this.value)"><option value="">Chọn tài khoản</option>'+(db.accounts||[]).map(a=>'<option value="'+esc(a.id)+'"'+(a.id===p.it[k]?' selected':'')+'>'+esc(a.name)+(a.type==='credit'?' (thẻ)':'')+'</option>').join('')+'</select></label>';
-  o.innerHTML='<div class="modal" style="max-height:92vh;overflow:auto"><div class="modal-title">Chờ xem lại · '+L.length+'</div>'+L.map(p=>{
-    const cats=[...new Set([p.it.category,...((DOMAIN_CATS.personal[p.it.flow]||[]).map(c=>c[0]))])];
-    return '<div style="border:1px solid var(--bdr);border-radius:18px;padding:16px;margin-bottom:16px">'
-    +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:26px;color:var(--'+(p.it.flow==='in'?'green':'red')+')">'+(p.it.flow==='in'?'+':'−')+fm(p.it.amount)+'</b><span style="font-size:16px;color:var(--muted);text-align:right">'+esc(p.app)+' · '+p.it.date.split('-').reverse().slice(0,2).join('/')+'</span></div>'
-    +'<div style="font-size:19px;font-weight:600;margin:6px 0">'+esc(p.it.desc)+'</div><div style="font-size:16px;line-height:1.4;color:#b86a00">'+p.why.map(esc).join(' · ')+'</div>'
-    +'<details style="font-size:16px;color:var(--muted)"><summary>Nội dung thông báo</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(p.raw)+'</div></details>'
-    +'<label>Loại<select onchange="capSet(\''+p.id+'\',\'flow\',this.value)"><option value="out"'+(p.it.flow==='out'?' selected':'')+'>Chi</option><option value="in"'+(p.it.flow==='in'?' selected':'')+'>Thu</option><option value="xfer"'+(p.it.flow==='xfer'?' selected':'')+'>Chuyển khoản / trả thẻ</option></select></label>'
-    +(p.it.flow==='xfer'?acSel(p,'other',p.dir==='in'?'Từ tài khoản nào':'Đến tài khoản nào'):'<label>Danh mục<select onchange="capSet(\''+p.id+'\',\'category\',this.value)">'+cats.map(c=>'<option'+(c===p.it.category?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>')
-    +acSel(p,'account','Tài khoản nhận thông báo')
-    +'<div class="btn-row">'+btn('Bỏ qua','capDrop(\''+p.id+'\')')+(p.pair?btn('Là chuyển khoản','capPair(\''+p.id+'\')'):'')+btn('Ghi','capSave(\''+p.id+'\')',1)+'</div></div>'}).join('')
+  const grp=(lb,p,k,opts)=>'<div class="form-group"><label class="form-label">'+lb+'</label><select class="form-input" aria-label="'+lb+'" onchange="capSet(\''+p.id+'\',\''+k+'\',this.value)">'+opts+'</select></div>';
+  const opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
+  const acSel=(p,k,lb)=>grp(lb,p,k,opt('','Chọn',0)+(db.accounts||[]).map(a=>opt(a.id,a.name+(a.type==='credit'?' (thẻ)':''),a.id===p.it[k])).join(''));
+  o.innerHTML='<div class="modal"><div class="modal-title">Chờ xem lại · '+L.length+'</div>'+L.map(p=>{
+    const cats=[...new Set([p.it.category,...((DOMAIN_CATS.personal[p.it.flow]||[]).map(c=>c[0]))])],f=p.it.flow;
+    return '<div class="cap-c"><div class="cap-h"><div class="cap-a" style="color:var(--'+(f==='in'?'green':'red')+')">'+(f==='in'?'+':'−')+fm(p.it.amount)+'</div><div class="cap-s">'+esc(p.app)+' · '+p.it.date.split('-').reverse().slice(0,2).join('/')+'</div></div>'
+    +'<div class="cap-n" style="margin-top:4px">'+esc(p.it.desc)+'</div><div class="cap-w">'+p.why.map(esc).join(' · ')+'</div>'
+    +'<details><summary>Tin gốc</summary><div>'+esc(p.raw)+'</div></details>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8px">'+grp('Loại',p,'flow',opt('out','Chi',f==='out')+opt('in','Thu',f==='in')+opt('xfer','Chuyển / trả thẻ',f==='xfer'))
+    +(f==='xfer'?acSel(p,'other',p.dir==='in'?'Từ tài khoản':'Đến tài khoản'):grp('Danh mục',p,'category',cats.map(c=>opt(c,c,c===p.it.category)).join('')))+'</div>'
+    +acSel(p,'account','Tài khoản')
+    +'<div class="btn-row">'+btn('Bỏ qua','capDrop(\''+p.id+'\')')+(p.pair?btn('Chuyển khoản','capPair(\''+p.id+'\')'):'')+btn('Ghi','capSave(\''+p.id+'\')',1)+'</div></div>'}).join('')
     +'<div class="btn-row">'+btn('Đóng','capClose()')+'</div></div>';
   o.classList.add('open')};
 window.capClose=function(){const o=document.getElementById('cap-modal');if(o)o.classList.remove('open')};
@@ -254,7 +269,7 @@ window.capSave=function(id){
   const x=p.it.flow==='xfer';
   if(x&&(!p.it.other||p.it.other===p.it.account)){toast('Chọn tài khoản còn lại của khoản chuyển');return}
   db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};   // lần sau cùng nguồn này thì tự ghi
-  if(x){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:p.it.desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:'Tự ghi từ thông báo '+p.app,from:inn?p.it.other:p.it.account,to:inn?p.it.account:p.it.other,src:'cap'})}
+  if(x){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:p.it.desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:src(p.app),from:inn?p.it.other:p.it.account,to:inn?p.it.account:p.it.other,src:'cap'})}
   else push(p.it,p.at,p.h,p.app);done(id);toast('Đã ghi ✓')};
 /* hai đầu của một lần tự chuyển khoản → gộp thành 1 khoản chuyển, không tính thu/chi */
 window.capPair=function(id){
