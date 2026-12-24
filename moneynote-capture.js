@@ -28,7 +28,8 @@ function strip(n){
   n=bl(n,/\d{1,2}:\d{2}(?::\d{2})?/g);
   n=bl(n,/(?<!\d)\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?(?!\d)/g);
   n=bl(n,/(?:tk|stk|tai khoan|so the|the)\s*(?:[a-z]+\s+)?[:#]?\s*[x*.]*\d[\dx*]{2,}(?![.,]\d{3})|[x*]{2,}\d{3,}/g);
-  n=bl(n,/(?:so du|sdc|sd|kha dung|han muc|hmcl|balance)(?:(?!thay doi|bien dong|tang|giam)[^\d+\-−\n]){0,25}[+\-−]?\s?\d[\d.,]*/g);
+  /* “Biến động số dư” là tiêu đề, số đứng sau nó là tiền giao dịch */
+  n=bl(n,/(?:(?<!(?:bien dong|thay doi|thong bao) )so du|sdc|sd|kha dung|han muc|hmcl|balance)(?:(?!thay doi|bien dong|tang|giam)[^\d+\-−\n]){0,25}[+\-−]?\s?\d[\d.,]*/g);
   return n}
 function amounts(raw){
   const n=strip(nz(raw)),val=s=>+s.replace(/[.,]/g,'');
@@ -37,7 +38,15 @@ function amounts(raw){
   if(sg.length)return sg;
   return pick(new RegExp('(?<![\\w.,+\\-])()(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,}(?=\\s?(?:vnd|d|dong)\\b))(?![\\d])','g'))}
 /* → null nếu không phải tin giao dịch · {it, why:[lý do cần xem lại], key} */
+/* ô chữ trong phím tắt không xuống dòng được thì App, Tiêu đề, Nội dung dính liền một dòng: tách lại theo tên app */
+const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
+function unglue(raw){
+  if(raw.trim().includes('\n'))return raw;
+  const m=APPS.exec(raw);if(!m)return raw;
+  const body=raw.slice(m[0].length).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2');
+  return body?m[1]+'\n'+body:raw}
 function parse(raw,at){
+  raw=unglue(raw);
   const lines=raw.split('\n').map(s=>s.trim()).filter(Boolean);
   const app=lines[0]||'',n=nz(raw);
   if(OTP.test(n))return null;
