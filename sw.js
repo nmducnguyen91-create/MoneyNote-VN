@@ -1,12 +1,12 @@
 // MoneyNote VN — service worker: mở tức thì từ bộ nhớ máy, cập nhật ngầm
-const CACHE = 'moneynote-shell-v71';
+const CACHE = 'moneynote-shell-v72';
 const ASSETS = [
   './',
   'moneynote.html',
   'moneynote-desktop.html',
   'moneynote-desktop.js?v=274',
   'moneynote-core.js?v=43',
-  'moneynote-capture.js?v=2',
+  'moneynote-capture.js?v=3',
   'manifest.json',
   'icon-192.png',
   'icon-512.png',
