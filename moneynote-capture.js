@@ -140,9 +140,9 @@ function render(){
   el.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-height:52px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600">'+(on?'Đang bật':'Đang tắt')+'</div><div style="font-size:15px;color:var(--muted);margin-top:2px">'+st+'</div></div>'
     +'<label class="switch"><input type="checkbox" aria-label="Tự ghi từ thông báo" '+(on?'checked':'')+' onchange="capToggle()"><span class="slider"></span></label></div>'
     +(on?step(1,'Bấm <b>Chép link và mở phím tắt</b>. Phím tắt “'+SC+'” mở ra để sửa.')
-      +step(2,'Kéo xuống cuối, thêm hành động <b>Lấy nội dung của URL</b>, dán link vào ô URL.')
-      +step(3,'Mở rộng hành động: Phương thức <b>POST</b>, Nội dung yêu cầu <b>JSON</b>, thêm một trường <b>Văn bản</b>. Khoá gõ <b>tin</b>, giá trị chèn <b>Ứng dụng</b>, <b>Tiêu đề</b>, <b>Thông báo</b>, mỗi biến một dòng.')
-      +step(4,'Bật công tắc <b>Tự động hoá</b> của phím tắt.')
+      +step(2,'Xoá khối của app khác (dấu ✕) nếu phím tắt gốc vẫn đang chạy. Ở ô <b>Search</b> gõ URL, chọn <b>Get Contents of URL</b> (Lấy nội dung của URL), rồi dán link.')
+      +step(3,'Mở rộng khối: <b>Method</b> chọn <b>POST</b>, <b>Request Body</b> chọn <b>JSON</b>, <b>Add new field</b> → <b>Text</b>. Ô Key gõ <b>tin</b>, ô Text chèn <b>App</b>, <b>Title</b>, <b>Notification</b>, mỗi biến một dòng.')
+      +step(4,'Bật <b>Automation</b> (Tự động hoá) ở đầu phím tắt.')
       +'<div style="display:flex;gap:8px;margin-top:14px">'+btn('Chép link và mở phím tắt','capAdd()',1)+btn('Kiểm tra','capTest()')+'</div>'
       +'<div style="display:flex;margin-top:8px">'+btn('Chép lại link','capCopy()')+'</div>'
       +'<div style="font-size:15px;color:var(--muted);line-height:1.5;margin-top:10px">Nếu iPhone đặt Hiển thị bản xem trước thông báo là "Không bao giờ" thì phím tắt có thể không đọc được số tiền.</div>'
