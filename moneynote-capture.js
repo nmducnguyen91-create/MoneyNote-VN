@@ -59,7 +59,7 @@ function shopCat(body,desc){
 const BRANDS=[[/shopee\s?food/,'ShopeeFood'],[/grab\s?food/,'GrabFood'],[/\bbe\s?food/,'BeFood'],[/grab\s?mart/,'GrabMart'],[/shopee\s?pay/,'ShopeePay'],[/shopee/,'Shopee'],[/\bgrab/,'Grab'],
   [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b|^xanh$/,'Green SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
 function brief(d){
-  const n=nz(d).trim();if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
+  const n=nz(d).trim();if(/di chuyen xanh va thong minh/.test(n))return 'Green SM';if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
   let t=String(d).replace(/\.?\s*CT\s+tu\s+\d[\s\S]*$/i,'').replace(/\bMBVCB\b|[A-Za-z]*\d{5,}[A-Za-z0-9]*/gi,' ').replace(/(\S)\s+(?:chuyen tien|chuyển tiền|chuyen khoan|chuyển khoản|ck)\s*\.?\s*$/i,'$1').replace(/^\s*(?:ctcp|c[oô]ng ty|cty|cong ty)\s+(?:(?:tnhh|cp|cổ phần|co phan|mtv|một thành viên)\s+)*/i,'').replace(/\s+/g,' ').replace(/^[\s,.;:|*–-]+|[\s,.;:|*–-]+$/g,'');
   if(!t)return String(d).slice(0,36);
   if(!/\p{Ll}/u.test(t))t=t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
@@ -283,15 +283,15 @@ window.capUndo=function(){
 function render(){
   learn();
   renderFresh();
-  let bn=document.getElementById('cap-banner');const n=pend().length,O=offs();
-  if(!n&&!O.length||document.getElementById('cap-fresh')){if(bn)bn.remove()}
+  let bn=document.getElementById('cap-banner');const n=pend().length,O=offs(),F=cfg().tidy?0:oldOnes().length;
+  if(!n&&!F&&!O.length||document.getElementById('cap-fresh')){if(bn)bn.remove()}
   else{if(!bn){bn=document.createElement('button');bn.id='cap-banner';bn.type='button';document.body.appendChild(bn)}
-    bn.onclick=()=>n?capReview():capBal();bn.textContent=n?n+' giao dịch chờ xem lại':offTxt(O[0])+(O.length>1?' (+'+(O.length-1)+')':'')}
+    bn.onclick=()=>n?capReview():F?capFix():capBal();bn.textContent=n?n+' giao dịch chờ xem lại':F?F+' khoản cũ cần chỉnh lại':offTxt(O[0])+(O.length>1?' (+'+(O.length-1)+')':'')}
   const el=document.getElementById('cap-box');if(!el)return;const on=!!cfg().on,at=+localStorage.getItem('ftCapAt')||0;
   const st=lastMsg?'<span style="color:var(--red)">'+esc(lastMsg)+'</span>':on?(at?'Nhận tin gần nhất '+new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'Đang chờ tin đầu tiên'):'Phím tắt gửi thông báo ngân hàng, app tự ghi vào sổ';
   el.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-height:52px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600">'+(on?'Đang bật':'Đang tắt')+'</div><div style="font-size:15px;color:var(--muted);margin-top:2px">'+st+'</div></div>'
     +'<label class="switch"><input type="checkbox" aria-label="Tự ghi từ thông báo" '+(on?'checked':'')+' onchange="capToggle()"><span class="slider"></span></label></div>'
-    +(on?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+btn('Tài khoản của tôi','capMe()')+btn('Đối chiếu số dư','capBal()')+btn('Nhật ký tin','capLog()')+btn('Cách ghi đã nhớ','capLearned()')+'</div>':'')
+    +(on?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+btn('Tài khoản của tôi','capMe()')+btn('Đối chiếu số dư','capBal()')+btn('Nhật ký tin','capLog()')+btn('Cách ghi đã nhớ','capLearned()')+(oldOnes().length?'<div style="grid-column:1/-1;display:flex">'+btn('Chỉnh lại khoản đã ghi','capFix()')+'</div>':'')+'</div>':'')
     +(on?step(1,'Bấm <b>Chép link và mở phím tắt</b>. Phím tắt “'+SC+'” mở ra để sửa.')
       +step(2,'Xoá khối của app khác (dấu ✕) nếu phím tắt gốc vẫn đang chạy. Ở ô <b>Search</b> gõ URL, chọn <b>Get Contents of URL</b> (Lấy nội dung của URL), rồi dán link.')
       +step(3,'Mở rộng khối: <b>Method</b> chọn <b>POST</b>, <b>Request Body</b> chọn <b>JSON</b>, <b>Add new field</b> → <b>Text</b>. Ô Key gõ <b>tin</b>, ô Text chèn <b>App</b>, <b>Title</b>, <b>Notification</b>, mỗi biến một dòng.')
@@ -356,6 +356,28 @@ window.capMeSave=function(){
 window.capLearned=function(){
   const L=Object.entries(cfg().learn||{}).reverse();
   sheet('Cách ghi đã nhớ','<div class="cap-p">Khi bạn sửa mô tả hoặc danh mục của một khoản tự ghi, lần sau cùng nơi đó app ghi đúng như vậy.</div>'+(L.length?L.map(([k,v],i)=>'<div class="cap-i" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(v[0])+'</div><div class="cap-s">'+esc(v[1])+'</div></div><button type="button" class="btn" style="min-height:44px;font-size:15px;flex:none;width:auto;padding:0 16px" onclick="capForget('+i+')">Quên</button></div>').join(''):'<div class="cap-p">Chưa có gì.</div>'))};
+/* khoản ghi bằng bản đầu (ghi chú “Tự ghi từ thông báo …”) còn mô tả dài: tính sẵn cách ghi ngắn gọn để người dùng xem rồi mới đổi */
+function oldOnes(){
+  return (db.transactions||[]).filter(t=>t.src==='cap'&&/^Tự ghi từ thông báo/.test(t.note||'')).map(t=>{
+    const rest=t.note.replace(/^Tự ghi từ thông báo\s*/,''),m=APPS.exec(rest),app=m?m[1]:rest.length<=24?rest:'';
+    if(t.flow==='xfer')return {t,n:{desc:xferDesc(t.to),category:t.category,note:src(app)}};
+    let desc=t.desc||'',category=t.category;
+    /* mô tả lỡ chứa cả tin ngân hàng thì đọc lại từ đầu */
+    if(desc.length>40&&amounts(desc).length){try{const p=parse((app||'Ngân hàng')+'\n'+desc,+t.id);if(p&&p.it.amount===t.amount)desc=p.it.desc}catch(e){}}
+    if(t.flow==='out')category=shopCat(desc,desc)||shopCat(t.desc||'',desc)||category;
+    return {t,n:{desc:brief(desc),category,note:src(app)}}})}
+const keep=new Set();
+window.capFix=function(){
+  const L=oldOnes(),n=L.filter(x=>!keep.has(x.t.id)).length;
+  sheet('Chỉnh lại khoản đã ghi','<div class="cap-p">Mô tả gọn lại và xếp đúng danh mục. Số tiền, ngày và tài khoản giữ nguyên. Bỏ chọn khoản nào muốn để như cũ.</div>'+(L.length?L.map(({t,n})=>{
+    const c=t.category!==n.category;
+    return '<label class="cap-i" style="display:flex;align-items:center;gap:12px;cursor:pointer"><input type="checkbox" style="width:24px;height:24px;flex:none" '+(keep.has(t.id)?'':'checked')+' onchange="capKeep('+t.id+',this.checked)"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(n.desc)+'</div><div class="cap-s">'+(c?esc(t.category)+' → <b>'+esc(n.category)+'</b>':esc(n.category))+' · '+t.date.split('-').reverse().slice(0,2).join('/')+'</div>'+(t.desc!==n.desc?'<div class="cap-s" style="overflow-wrap:anywhere">Cũ: '+esc(t.desc)+'</div>':'')+'</div><div class="cap-a" style="font-size:16px">'+fm(t.amount)+'</div></label>'}).join(''):'<div class="cap-p">Các khoản đã tự ghi đều theo cách ghi mới.</div>'),n?btn('Chỉnh '+n+' khoản','capFixGo()',1):'')};
+window.capKeep=function(id,on){const y=document.querySelector('#cap-modal .modal'),top=y?y.scrollTop:0;if(on)keep.delete(id);else keep.add(id);capFix();const z=document.querySelector('#cap-modal .modal');if(z)z.scrollTop=top};
+window.capFixGo=function(){
+  const L=oldOnes().filter(x=>!keep.has(x.t.id)),was=L.map(({t})=>({id:t.id,desc:t.desc,category:t.category,note:t.note}));
+  L.forEach(({t,n})=>Object.assign(t,n));keep.clear();db._cap={...cfg(),tidy:1};
+  const all=()=>{save();try{renderAll()}catch(e){}render()};all();capClose();
+  toastUndo('Đã chỉnh '+L.length+' khoản',()=>{was.forEach(w=>{const t=(db.transactions||[]).find(x=>x.id===w.id);if(t)Object.assign(t,w)});delete db._cap.tidy;all()})};
 window.capForget=function(i){const L={...(cfg().learn||{})},k=Object.keys(L).reverse()[i];delete L[k];db._cap={...cfg(),learn:L};save();capLearned()};
 /* đủ thông tin và không nghi trùng → ghi một lượt được */
 const ready=p=>!!p.it.account&&!p.pair&&!p.why.some(w=>/^(?:Có thể đã ghi|Có nhiều số tiền|Có thể là (?:ngoại tệ|tin quảng cáo)|Chưa rõ thu|Hoàn tiền hay)/.test(w))&&(p.it.flow!=='xfer'||p.it.other&&p.it.other!==p.it.account);
