@@ -20,6 +20,8 @@ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i)
 /* ── Đọc nội dung thông báo ── */
 const OTP=/\botp\b|ma xac (?:thuc|nhan)|mat khau|ma pin/;
 const PROMO=/khuyen mai|uu dai|giam gia|voucher|qua tang|trung thuong|dang nhap|mo the ngay|vay ngay/;
+/* nhắc nợ, báo sao kê: có số tiền nhưng chưa có giao dịch */
+const DUE=/den han|han thanh toan|toi thieu|sao ke (?:ky|thang)/;
 const BANKWORD=/so du|\bsd\b|bien dong|giao dich|\bgd\b|ghi no|ghi co|\bps\b|tai khoan|\btk\b|so tien|thanh toan|chuyen tien|nhan tien|da nhan|da chuyen|chuyen khoan|the tin dung|\bthe\b|vnd/;
 const NUM='\\d{1,3}(?:[.,]\\d{3})+|\\d{4,}';
 /* bỏ số dư, hạn mức, số tài khoản/thẻ, ngày, giờ (giữ nguyên độ dài chuỗi) */
@@ -39,7 +41,7 @@ function amounts(raw){
   return pick(new RegExp('(?<![\\w.,+\\-])()(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,}(?=\\s?(?:vnd|d|dong)\\b))(?![\\d])','g'))}
 /* → null nếu không phải tin giao dịch · {it, why:[lý do cần xem lại], key} */
 /* ô chữ trong phím tắt không xuống dòng được thì App, Tiêu đề, Nội dung dính liền một dòng: tách lại theo tên app */
-const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
+const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|max(?: by vib)?|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
 function unglue(raw){
   if(raw.trim().includes('\n'))return raw;
   const m=APPS.exec(raw);if(!m)return raw;
@@ -52,7 +54,7 @@ function parse(raw,at){
   if(OTP.test(n))return null;
   const am=amounts(raw);if(!am.length)return null;
   const signed=!!am[0].sign;
-  if(!signed&&(PROMO.test(n)||!BANKWORD.test(n)))return null;
+  if(!signed&&(PROMO.test(n)||DUE.test(n)||!BANKWORD.test(n)))return null;
   const why=[];
   if(am.length>1)why.push('Có nhiều số tiền trong tin');
   if(/\b(?:usd|eur|jpy|sgd|thb)\b|\$|€/.test(n))why.push('Có thể là ngoại tệ');
@@ -72,7 +74,8 @@ function parse(raw,at){
     const last=lines[lines.length-1],m=/(?:^|\s)(?:cho|tại|tới|đến|từ)\s+(\S.*?)[.\s]*$/i.exec(last);desc=(m?m[1]:last).slice(0,80);redo=true}
   if(redo){try{const g2=window.ftParseQuick((flow==='in'?'+':'-')+am[0].v+' VND giao dịch. ND: '+desc)[0];if(g2)category=g2.category}catch(e){}}
   /* tài khoản: đã học > khớp tên app với tên tài khoản cùng loại */
-  const card=/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
+  /* app Max của VIB chỉ dành cho thẻ tín dụng */
+  const card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
   const tm=/(?:[x*]{1,}|the\s|tk\s*:?\s*)[\dx*]*?(\d{3,4})(?!\d|[.,]\d{3})/.exec(n);
   const key=(nz(app).replace(/[^a-z0-9]/g,'')||'khac')+'|'+(card?'the':'tk')+'|'+(tm?tm[1]:'');
   const A=db.accounts||[];let account=(cfg().map||{})[key];
