@@ -51,7 +51,7 @@ function shopCat(body,desc){
   return /^(?:be|xanh)$/.test(d)||/\btai (?:be|xanh)\s*(?:$|[.,;|*]|luc\b|ngay\b)/.test(n)?'Di chuyển':''}
 /* mô tả lưu vào sổ: tên hãng quen, hoặc bỏ tiền tố công ty, mã giao dịch và chữ in hoa; tối đa 36 ký tự */
 const BRANDS=[[/shopee\s?food/,'ShopeeFood'],[/grab\s?food/,'GrabFood'],[/\bbe\s?food/,'BeFood'],[/grab\s?mart/,'GrabMart'],[/shopee\s?pay/,'ShopeePay'],[/shopee/,'Shopee'],[/\bgrab/,'Grab'],
-  [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b/,'Xanh SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
+  [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b|^xanh$/,'Green SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
 function brief(d){
   const n=nz(d).trim();if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
   let t=String(d).replace(/\.?\s*CT\s+tu\s+\d[\s\S]*$/i,'').replace(/\bMBVCB\b|[A-Za-z]*\d{5,}[A-Za-z0-9]*/gi,' ').replace(/(\S)\s+(?:chuyen tien|chuyển tiền|chuyen khoan|chuyển khoản|ck)\s*\.?\s*$/i,'$1').replace(/^\s*(?:ctcp|c[oô]ng ty|cty|cong ty)\s+(?:(?:tnhh|cp|cổ phần|co phan|mtv|một thành viên)\s+)*/i,'').replace(/\s+/g,' ').replace(/^[\s,.;:|*–-]+|[\s,.;:|*–-]+$/g,'');
@@ -81,12 +81,12 @@ function parse(raw,at){
   if(am.length>1)why.push('Có nhiều số tiền');
   if(/\b(?:usd|eur|jpy|sgd|thb)\b|\$|€/.test(n))why.push('Có thể là ngoại tệ');
   if(signed&&PROMO.test(n))why.push('Có thể là tin quảng cáo');
-  let flow;
+  let flow,self=false;
   if(signed)flow=am[0].sign==='+'?'in':'out';
   else{
     const i=/nhan tien|nhan duoc|da nhan|ghi co|hoan tien|hoan tra|cong tien/.test(n),o=/thanh toan|ghi no|chuyen tien|da chuyen|chi tieu|tru tien|\bmua\b/.test(n);
     flow=i&&!o?'in':'out';if(i===o)why.push('Chưa rõ thu hay chi')}
-  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien|rut tien|nop tien/.test(n))why.push('Có thể là tự chuyển');
+  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien(?! dien thoai)|rut tien|nop tien|noi bo|tu chuyen|cung chu|giua (?:cac|hai) tai khoan/.test(n)){why.push('Có thể là tự chuyển');self=true}
   /* mô tả, danh mục, ngày: dùng lại bộ đọc tin của ô Nhập nhanh */
   let g=null;try{const body=lines.slice(1).join(' ');g=(window.ftParseQuick(body+(/so du|\bsd\b|giao dich|vnd/.test(nz(body))?'':' giao dịch VND'))||[])[0]}catch(e){}
   const d0=iso(new Date(at));let date=g&&g.date||d0;const gap=(dayN(date)-dayN(d0))/DAY;if(!(gap>=-5&&gap<=1))date=d0;
@@ -110,7 +110,7 @@ function parse(raw,at){
     if(!hit.length&&!card&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n)){hit=find(true);if(hit.length===1)card=true}
     if(hit.length===1)account=hit[0].id;else why.push('Chưa rõ tài khoản')}
   if(card&&flow==='in')why.push('Hoàn tiền hay trả thẻ?');
-  return {it:{amount:am[0].v,flow,desc:brief(desc),category,account,date},why,key,app}}
+  return {it:{amount:am[0].v,flow,desc:brief(desc),category,account,date},why,key,app,self}}
 /* so với sổ hiện có */
 function check(p){
   const {it}=p,near=t=>t.amount===it.amount&&Math.abs(dayN(t.date)-dayN(it.date))<=DAY;
@@ -126,6 +126,22 @@ let fresh=[];   // id các khoản vừa tự ghi, để hiện bảng “Vừa 
 function push(it,at,h,app){
   const id=at+h%997;if((db.transactions||[]).some(t=>t.id===id))return;
   db.transactions.push({id,amount:it.amount,desc:it.desc,category:it.category,group:'personal',flow:it.flow,date:it.date,note:src(app),account:it.account,src:'cap'})}
+/* tự chuyển giữa hai tài khoản của mình không phải thu hay chi: tin trừ và tin cộng cùng số tiền, khác tài khoản,
+   cách nhau tối đa 10 phút → gộp thành một khoản chuyển. Có hơn một khoản khớp hoặc còn nghi vấn khác thì để người dùng chọn. */
+const name=id=>((db.accounts||[]).find(a=>a.id===id)||{}).name||'';
+const xferDesc=to=>{const a=(db.accounts||[]).find(x=>x.id===to);return a&&a.type==='credit'?'Trả thẻ '+a.name:'Chuyển khoản'};
+function pairUp(p,at){
+  const {it}=p,ok=/^(?:Có thể là (?:tự chuyển|trả thẻ)|Hoàn tiền hay trả thẻ)/;
+  if(!it.account||p.why.some(w=>!ok.test(w)))return 0;
+  const fit=(o,t)=>o.amount===it.amount&&o.account&&o.account!==it.account&&o.flow!==it.flow&&Math.abs(t-at)<=6e5;
+  const T=(db.transactions||[]).filter(t=>t.src==='cap'&&/^(?:in|out)$/.test(t.flow)&&fit(t,+t.id));
+  const P=pend().filter(q=>fit({...q.it,flow:q.dir},q.at)&&q.why.every(w=>ok.test(w)));
+  if(T.length+P.length!==1)return 0;
+  const o=T[0]||P[0].it,id=T[0]?T[0].id:P[0].at+P[0].h%997,to=it.flow==='in'?it.account:o.account;
+  const x={id,amount:it.amount,desc:xferDesc(to),category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:'Tự ghi',from:it.flow==='in'?o.account:it.account,to,src:'cap'};
+  db.transactions=(db.transactions||[]).filter(t=>t.id!==id).concat(x);
+  if(P[0])db._capPend=pend().filter(q=>q!==P[0]);
+  fresh=[id,...fresh.filter(i=>i!==id)];return id}
 /* trả về 'saved' | 'pending' | 'skip' */
 function take(raw,at){
   raw=String(raw||'').trim().slice(0,2000);if(!raw)return'skip';
@@ -136,9 +152,13 @@ function take(raw,at){
   const p=parse(raw,at);if(!p)return'skip';
   seen.push([h,at]);db._cap={...db._cap,seen:seen.slice(-300)};
   check(p);
+  if(pairUp(p,at))return'saved';
   if(!p.why.length){push(p.it,at,h,p.app);fresh.unshift(at+h%997);return'saved'}
+  const dir=p.it.flow;
+  /* đã rõ là tự chuyển thì điền sẵn loại, chỉ còn chọn tài khoản kia; rút tiền mặt thì về ví tiền mặt */
   if(p.card)p.it={...p.it,flow:'xfer',other:p.card};
-  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir:p.card?'out':p.it.flow}];return'pending'}
+  else if(p.self&&!p.pair){const c=(db.accounts||[]).filter(a=>a.type==='cash');p.it={...p.it,flow:'xfer',other:/rut tien/.test(nz(raw))&&c.length===1?c[0].id:''}}
+  db._capPend=[...pend(),{id:at+'-'+h,raw,at,h,app:p.app,it:p.it,key:p.key,why:p.why,pair:p.pair,dir}];return'pending'}
 
 /* ── Hộp nhận tin trên Firebase ── */
 let busy=false,lastMsg='';
@@ -192,8 +212,7 @@ function renderFresh(){
   let el=document.getElementById('cap-fresh');const T=fresh.map(id=>(db.transactions||[]).find(t=>t.id===id)).filter(Boolean),n=pend().length;
   if(!T.length){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='cap-fresh';document.body.appendChild(el)}
-  const ac=id=>((db.accounts||[]).find(a=>a.id===id)||{}).name||'';
-  el.innerHTML='<h3>Đã tự ghi '+T.length+' giao dịch</h3><div class="cf-l">'+T.map(t=>'<button type="button" class="cf-r" onclick="openEditTx('+t.id+')"><div class="cf-t"><div class="cap-n">'+esc(t.desc)+'</div><div class="cap-s">'+esc(t.category)+' · '+esc(ac(t.account||t.from))+'</div></div><div class="cap-a" style="color:var(--'+(t.flow==='in'?'green':t.flow==='out'?'red':'text')+')">'+(t.flow==='in'?'+':t.flow==='out'?'−':'')+fm(t.amount)+'</div><span class="cf-e" aria-label="Sửa">›</span></button>').join('')+'</div>'
+  el.innerHTML='<h3>Đã tự ghi '+T.length+' giao dịch</h3><div class="cf-l">'+T.map(t=>'<button type="button" class="cf-r" onclick="openEditTx('+t.id+')"><div class="cf-t"><div class="cap-n">'+esc(t.desc)+'</div><div class="cap-s">'+esc(t.flow==='xfer'?name(t.from)+' → '+name(t.to):t.category+' · '+name(t.account))+'</div></div><div class="cap-a" style="color:var(--'+(t.flow==='in'?'green':t.flow==='out'?'red':'text')+')">'+(t.flow==='in'?'+':t.flow==='out'?'−':'')+fm(t.amount)+'</div><span class="cf-e" aria-label="Sửa">›</span></button>').join('')+'</div>'
     +'<div class="cf-b">'+btn('Đóng','capSeen()',!n)+(n?btn('Xem '+n+' khoản chờ','capSeen();capReview()',1):'')+'</div>'}
 window.capSeen=()=>{fresh=[];render()};
 function render(){
@@ -269,14 +288,14 @@ window.capSave=function(id){
   const x=p.it.flow==='xfer';
   if(x&&(!p.it.other||p.it.other===p.it.account)){toast('Chọn tài khoản còn lại của khoản chuyển');return}
   db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};   // lần sau cùng nguồn này thì tự ghi
-  if(x){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:p.it.desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:src(p.app),from:inn?p.it.other:p.it.account,to:inn?p.it.account:p.it.other,src:'cap'})}
+  if(x){const inn=p.dir==='in';db.transactions.push({id:p.at+p.h%997,amount:p.it.amount,desc:xferDesc(inn?p.it.account:p.it.other),category:'Chuyển khoản',group:'personal',flow:'xfer',date:p.it.date,note:src(p.app),from:inn?p.it.other:p.it.account,to:inn?p.it.account:p.it.other,src:'cap'})}
   else push(p.it,p.at,p.h,p.app);done(id);toast('Đã ghi ✓')};
 /* hai đầu của một lần tự chuyển khoản → gộp thành 1 khoản chuyển, không tính thu/chi */
 window.capPair=function(id){
   const p=find(id);if(!p)return;if(!p.it.account){toast('Chọn tài khoản trước');return}
   const i=db.transactions.findIndex(t=>t.id===p.pair);if(i<0){toast('Không còn khoản kia trong sổ');return}
-  const o=db.transactions[i],inn=p.it.flow==='in';
-  db.transactions.splice(i,1,{id:o.id,amount:o.amount,desc:'Chuyển khoản',category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:o.note||'',from:inn?o.account:p.it.account,to:inn?p.it.account:o.account,src:'cap'});
+  const o=db.transactions[i],inn=p.dir==='in';
+  db.transactions.splice(i,1,{id:o.id,amount:o.amount,desc:xferDesc(inn?p.it.account:o.account),category:'Chuyển khoản',group:'personal',flow:'xfer',date:o.date,note:o.note||'',from:inn?o.account:p.it.account,to:inn?p.it.account:o.account,src:'cap'});
   db._cap={...cfg(),map:{...(cfg().map||{}),[p.key]:p.it.account}};
   done(id);toast('Đã gộp thành chuyển khoản ✓')};
 
