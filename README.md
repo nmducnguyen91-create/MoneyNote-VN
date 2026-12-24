@@ -5,6 +5,7 @@ Sổ quản lý thu chi cá nhân — PWA chạy trên điện thoại và trìn
 - `moneynote.html` — bản điện thoại (mở mặc định từ `index.html`)
 - `moneynote-desktop.html` + `moneynote-desktop.js` — bản màn hình lớn
 - `sw.js` — chạy offline, mở tức thì. **Mỗi lần cập nhật code nhớ tăng `CACHE` trong sw.js.**
+- `moneynote-capture.js` — tự ghi giao dịch từ thông báo ngân hàng trên iPhone (phím tắt iOS 27 gửi vào hộp `inbox/` trên Firestore)
 - `firestore.rules` — dán vào Firebase Console › Firestore › Rules › Publish
 
 ## Đăng lên GitHub Pages

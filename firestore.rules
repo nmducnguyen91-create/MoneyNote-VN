@@ -5,6 +5,19 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Hộp nhận tin "Tự ghi từ thông báo iPhone": phím tắt chỉ gửi vào được, chỉ chủ hộp đọc/xoá
+    match /inbox/{tok} {
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && tok.size() >= 40 && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      match /items/{id} {
+        allow create: if exists(/databases/$(database)/documents/inbox/$(tok))
+          && request.resource.data.keys().hasOnly(['noiDung'])
+          && request.resource.data.noiDung is string && request.resource.data.noiDung.size() <= 4000;
+        allow read, delete: if request.auth != null
+          && get(/databases/$(database)/documents/inbox/$(tok)).data.uid == request.auth.uid;
+      }
+    }
     // Dữ liệu cũ: khoá hoàn toàn
     match /fintrack/{docId} {
       allow read, write: if false;
