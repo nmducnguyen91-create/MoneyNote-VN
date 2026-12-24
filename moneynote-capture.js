@@ -406,7 +406,7 @@ window.capPair=function(id){
 /* sửa hoặc xoá một khoản từ bảng “Vừa ghi” xong thì bảng cập nhật theo */
 const cm=window.closeModal;if(cm)window.closeModal=function(){const r=cm.apply(this,arguments);const g=learn();if(g)save();if(g||fresh.length||offs().length)setTimeout(()=>{render();if(g)toast('Đã nhớ cho lần sau: '+g)},50);return r};
 
-window.mnCapture={parse,take,drain,render};
+window.mnCapture={shopCat,parse,take,drain,render};
 const tick=()=>{if(document.visibilityState==='visible')drain()};
 document.addEventListener('visibilitychange',()=>setTimeout(tick,800));
 window.addEventListener('online',()=>setTimeout(tick,1500));

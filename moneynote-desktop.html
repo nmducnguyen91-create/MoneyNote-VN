@@ -6774,6 +6774,11 @@ function parseText(t){
   return res;
 }
 window.ftParseQuick=parseText;
+/* phần đọc cả đoạn văn nằm ở moneynote-story.js, dùng chung các hàm này */
+window.mnChatKit={nz,esc,cap:s=>cap(s),tdy,iso,accts,findAcct,acctHits:n=>acctHits(n),smartGuess,pickCat,catNames,isSms,amtRewrite:t=>amtRewrite(t),xferDesc:x=>xferDesc(x),debtIntent:(t,n)=>debtIntent(t,n),goalIntent:(t,n)=>goalIntent(t,n),projIntent:(t,n)=>projIntent(t,n),
+  famCat:(d,flow)=>{const n=nz(d);if(flow!=='out'||!/^(?:cho|bieu|(?:chuyen|gui|dua)(?: tien| khoan)? (?:cho|bieu))(?![a-z])/.test(n))return '';const c=/(?<![a-z])(me|bo|ba|ma|vo|chong|con|ong|ngoai|noi|gia dinh)(?![a-z])/.test(n)?'Gia đình':'Biếu tặng / Từ thiện';return catNames('out').includes(c)?c:''},
+  log:h=>log(h),bot:h=>botLog(h),hist:(r,h)=>histPush(r,h),thinking:t=>thinking(t),ai:(m,s,x)=>claude(m,s,x),aiKey:()=>aiKey(),aiName:()=>aiName(),aiBase:()=>aiBase(),aiJson:s=>aiJson(s),
+  tripTag:(r,t)=>tripTag(r,t),fxNote:r=>fxNote(r),dupOf:it=>dupOf(it),items:()=>items,xs:()=>X,addItem:it=>{const k=++seq;items[k]=it;log(card(k));return k},addX:x=>{const k=++xseq;X[k]=x;log(xcard(k));return k}};
 
 function dmy(d){const p=String(d||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'--/--/----'}
 function dateBox(k,fn,val,dis){return '<label class="qa-pick qa-date'+(dis?' dis':'')+'">'+dmy(val)+'<input type="date"'+dis+' value="'+val+'" onclick="try{this.showPicker()}catch(e){}" onchange="'+fn+'('+k+',\'date\',this.value)"></label>'}
@@ -6996,6 +7001,7 @@ function xcard(k){
   else if(it.kind==='edit'||it.kind==='del'){const tx=(db.transactions||[]).find(x=>x.id===it.txid)||it.snap||{};lab=it.kind==='del'?'Xoá':'Sửa';cls=it.kind==='del'?'out':'mv';desc=(tx.desc||tx.category||'')+' · '+dmy(tx.date)+((acctOf(tx.account)||{}).name?' · '+acctOf(tx.account).name:'');
     if(it.kind==='edit'){const F={amount:['Số tiền',v=>fmtK(v)],account:['Tài khoản',v=>(acctOf(v)||{}).name||v],category:['Danh mục',v=>v],date:['Ngày',v=>dmy(v)],desc:['Mô tả',v=>v]};const b=it.prev||tx;rows=Object.entries(it.ch).map(([f,v])=>lbl(F[f][0]+': '+esc(F[f][1](b[f]))+' → <b>'+esc(F[f][1](v))+'</b>')).join('')}}
   else if(it.kind==='proj'){lab=it.flow==='in'?'+ Thu':'− Chi';cls=it.flow;desc=it.desc;rows=sel('proj',projOpts(it.proj))+dt;note='Công việc · không tính vào thu chi cá nhân'}
+  if(/^(?:inst|loan|recur)$/.test(it.kind)&&window.mnStory)({lab,cls,desc,rows,note}=mnStory.card(it,{k,dis,sel,lbl}));
   const head=it.kind==='proj'&&!it.saved?'<button type="button" class="qa-flow '+cls+'" onclick="qxFlip('+k+')">'+lab+'</button>':'<span class="qa-flow '+cls+'">'+lab+'</span>';
   const btns=it.saved?'<span style="flex:1;align-self:center;font-weight:600;color:var(--green)">✓ Đã lưu</span><button type="button" onclick="qxUndo('+k+')">Hoàn tác</button>'
     :'<button type="button" class="qa-save" onclick="qxSave('+k+')">'+(it.kind==='del'?'Xoá':'Lưu')+'</button>'+(it.kind==='proj'?'<button type="button" onclick="qxPersonal('+k+')">Cá nhân</button>':'')+'<button type="button" onclick="qxDrop('+k+')">Bỏ</button>';
@@ -7003,7 +7009,7 @@ function xcard(k){
     +(desc?'<div class="qa-desc">'+esc(desc)+'</div>':'')+'<div class="qa-meta">'+rows+'</div>'+(note?'<div class="qa-why">'+note+'</div>':'')+'<div class="qa-btns">'+btns+'</div></div>';
 }
 function xredraw(k){const el=$('qxc-'+k);if(el)el.outerHTML=xcard(k)}
-window.qxSet=function(k,f,v){const it=X[k];if(!it||it.saved)return;
+window.qxSet=function(k,f,v){const it=X[k];if(!it||it.saved)return;if(window.mnStory&&mnStory.setX(it,f,v)){xredraw(k);return}
   if(['qty','price','rate','fee'].includes(f))v=f==='fee'?(findAmount(nz(String(v)))||{v:pnum(v)}).v:pnum(v);if(f==='di'||f==='gi')v=+v;it[f]=v;
   if(it.kind==='crypto')it.amount=Math.round(it.qty*it.price*it.rate+(it.action==='buy'?1:-1)*(+it.fee||0));
   if(f==='amount'&&it.kind==='xfer')it.fee=null;
@@ -7028,6 +7034,8 @@ window.qxSave=function(k){
     db.transactions.push({id,amount:it.amount,desc:it.desc,category:'Chuyển khoản',group:'personal',flow:'xfer',date:it.date,note:'',from:it.from,to:it.to});
     const fid=id+0.3;if(isCr(it.from)&&+it.fee>0)db.transactions.push({id:fid,amount:+it.fee,desc:'Phí rút tiền mặt · '+acctOf(it.from).name,category:catNames('out').includes('Phí ngân hàng')?'Phí ngân hàng':'Khác',group:'personal',flow:'out',date:it.date,note:'',account:it.from});
     undo=()=>{rmTx();const j=db.transactions.findIndex(t=>t.id===fid);if(j>=0)db.transactions.splice(j,1)};msg='Đã ghi '+it.desc.toLowerCase()+' ✓';after=()=>{try{maybeAdvanceInst(it.to,it.date,it.amount)}catch(e){}};
+  }else if(/^(?:inst|loan|recur)$/.test(it.kind)){
+    const r=mnStory.saveX(it);if(!r)return;undo=r.undo;msg=r.msg;
   }else if(it.kind==='debtpay'){
     const d=db.debts[it.di];if(!d){toast('Không thấy khoản nợ');return}
     const prev={remaining:d.remaining,paid:d.paid,lastPayMonth:d.lastPayMonth,lastPayDate:d.lastPayDate};
@@ -7840,12 +7848,14 @@ window.qaSend=function(autoSave){
   const inp=$('qa-input');let t=inp.value.trim();if(!t)return;
   inp.value='';inp.style.height='auto';
   log(`<div class="qa-me">${esc(t)}</div>`);histPush('me',t);
+  if(window.mnStory&&mnStory.reply(t))return;const raw0=t;
   {const mx=macroExpand(t);if(mx){t=mx;log('<div class="qa-bot">Lệnh tắt → '+esc(mx)+'</div>')}}
   {const fc=fxCmd(nz(t));if(fc){botLog(fc);return}}
   FXL=[];{const fx=fxRewrite(t);if(fx){t=fx.t;FXL=fx.list}}
   t=amtRewrite(t);
   const n=nz(t);
   if(/^(hoan tac|undo|xoa (khoan|cai) vua)/.test(n)){const k=lastSaved.pop();if(typeof k==='string'){const kk=+k.slice(1);if(X[kk]&&X[kk].saved){qxUndo(kk);log('<div class="qa-bot">Đã hoàn tác.</div>')}else log('<div class="qa-bot">Không có khoản nào vừa lưu.</div>');return}if(k&&items[k]&&items[k].saved){qaUndo(k);log('<div class="qa-bot">Đã hoàn tác khoản '+esc(items[k].desc)+'.</div>')}else log('<div class="qa-bot">Không có khoản nào vừa lưu.</div>');return}
+  if(window.mnStory&&mnStory.is(t)){mnStory.take(t,raw0);return}
   if(/^\s*h(ỏ|o)i\s*:/i.test(t)){const rest=t.replace(/^\s*h(ỏ|o)i\s*:\s*/i,'');if(aiKey()){aiAsk(rest);return}const rn=nz(rest);let r=null;try{r=chatRules(rest)||debtLookup(rn)||(()=>{const x=extIntent(rest);return x&&x.msg?x.msg:null})()||(isQ(rn)?answer(rest):null)}catch(e){console.warn(e)}
     botLog(r?'<span class="qa-why">AI đang tắt · trả lời theo quy tắc có sẵn</span><br>'+r:'AI đang tắt nên chưa trả lời được câu này. Bật trong <b>Cài đặt › Dữ liệu › Trợ lý AI</b>, hoặc thử:'+chips(['nên quẹt thẻ nào','còn tiêu được bao nhiêu?','soát sổ']));return}
   try{const r=chatRules(t);if(r){botLog(r);return}}catch(e){console.warn(e)}
@@ -8946,5 +8956,6 @@ function run(){n++;
  console.log('[mbInst2312]',has?'exists':'added')}
 setTimeout(run,9000)})();</script>
 
+<script src="moneynote-story.js?v=1"></script>
 </body>
 </html>
