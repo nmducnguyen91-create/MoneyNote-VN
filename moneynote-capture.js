@@ -157,7 +157,7 @@ function render(){
       +'<div style="font-size:15px;color:var(--muted);line-height:1.5;margin-top:10px">Nếu iPhone đặt Hiển thị bản xem trước thông báo là "Không bao giờ" thì phím tắt có thể không đọc được số tiền.</div>'
       +(n?'<div style="display:flex;margin-top:8px">'+btn('Xem '+n+' khoản chờ','capReview()')+'</div>':'')
       +'<div style="font-size:15px;color:var(--muted);line-height:1.5;margin-top:10px">Giữ kín link này: ai có link đều gửi được tin vào hộp của bạn (nhưng không đọc được gì). <a onclick="capRegen()" style="cursor:pointer;color:var(--navy);font-weight:700">Tạo link mới</a> nếu lỡ lộ.</div>':'')}
-const SC='CTN - Ghi từ thông báo 2';
+const SC='MoneyNote - Ghi từ thông báo';
 const step=(n,t)=>'<div style="display:flex;gap:10px;margin-top:12px"><span style="width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+n+'</span><div style="font-size:15px;line-height:1.5">'+t+'</div></div>';
 const gate=()=>window.__capGate||'https://moneynote-mu.vercel.app/api/ghi';
 const link=()=>gate()+'?k='+cfg().tok;
