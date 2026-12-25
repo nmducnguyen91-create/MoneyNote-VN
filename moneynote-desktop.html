@@ -8956,6 +8956,55 @@ function run(){n++;
  console.log('[mbInst2312]',has?'exists':'added')}
 setTimeout(run,9000)})();</script>
 
+<script id="mn-mbinst2512">/* Thẻ MB (Master Hybrid ****4437): chốt đủ BA khoản trả góp theo ảnh app MB Duc gửi 25/12/2026.
+ * Lỗi cũ: mn-mbinst2312 thấy khoản Prudential (cũng 8.043.000, 6 kỳ) rồi coi khoản mới mã 54514644590 là trùng → không thêm.
+ * 1) VNPAY BVPHUONGNAM, mã 52731458680: 8.100.000, 12 kỳ, SK 02/2026–01/2027. Kỳ cuối ngân hàng còn 772.200 = gốc 675.000 + phí 97.200.
+ *    Phí này là của riêng Phương Nam → chuyển từ phí chung của thẻ (instFeeMonthly) về khoản góp, để hết sau SK 01/2027.
+ * 2) PRUDENTIAL, mã 53802657500: 8.043.000, 6 kỳ, SK 11/2026–04/2027 (còn 5.362.000 = 4 kỳ sau SK 12/2026).
+ * 3) CTY TNHH BAO HIEM NHAN, mã 54514644590 (Duc đặt tên Pru 2): 8.043.000, 6 kỳ, SK 01–06/2027, tháng đầu 1.726.564 gồm phí một lần.
+ * Khoản đã có thì giữ tên của Duc và chỉnh số, chưa có mới thêm. Chạy 1 lần (cờ db._mbInst2512). */(function(){let n=0;
+const PN={code:'52731458680',name:'Phương Nam',total:8100000,per:675000,term:12,startStmt:'2026-02',feeMode:'split',fee:1166400};
+const PRU={code:'53802657500',name:'Prudential',total:8043000,per:1340500,term:6,startStmt:'2026-11',feeMode:'none',fee:0};
+const PRU2={code:'54514644590',name:'Pru 2',total:8043000,per:1340500,term:6,startStmt:'2027-01',feeMode:'once',fee:386064};
+const near=(v,b)=>Math.abs((+v||0)-b)<1000;
+function run(){n++;
+ if(typeof db==='undefined'||!db||!Array.isArray(db.accounts)||!db.accounts.length){if(n<60)setTimeout(run,1500);return}
+ if(db._mbInst2512)return;
+ if(!window._origSave&&n<40){setTimeout(run,1500);return}
+ if((!db._mbInst1210||!db._mbInst2312)&&n<50){setTimeout(run,2000);return}
+ const card=db.accounts.find(a=>a&&a.type==='credit'&&!a.demo&&/(^|[^a-z])mb([^a-z]|$)|mb ?bank/i.test(a.name||''));
+ if(!card){if(n<60)setTimeout(run,5000);else console.log('[mbInst2512] không thấy thẻ MB');return}
+ card.stDay=10;card.dueDay=25;
+ db.installments=db.installments||[];
+ const L=db.installments.filter(i=>i&&i.card===card.id),byCode=s=>L.find(i=>i.code===s.code||i.id==='in_'+s.code);
+ L.forEach(i=>{if(!i.startStmt)try{instSync(i)}catch(e){}});
+ // Hai khoản cùng 1.340.500/kỳ: phân biệt bằng mã, rồi bằng sao kê đầu tiên (khoản cũ từ 11/2026, khoản mới từ 01/2027)
+ let pru=byCode(PRU),pru2=byCode(PRU2);
+ const same=L.filter(i=>i!==pru&&i!==pru2&&near(i.per,PRU.per)).sort((a,b)=>String(a.startStmt||'').localeCompare(String(b.startStmt||'')));
+ if(!pru&&same.length&&(same.length>1||pru2||String(same[0].startStmt||'')<PRU2.startStmt))pru=same.shift();
+ if(!pru2&&same.length)pru2=same.shift();
+ const pn=byCode(PN)||L.find(i=>near(i.per,PN.per));
+ const debts=(db.debts||[]).filter(d=>d&&d.kind!=='receivable'&&!d.settled);let made=0;
+ [[PN,pn],[PRU,pru],[PRU2,pru2]].forEach(([s,it])=>{
+   if(!it){
+     const d=debts.findIndex(x=>near(x.principal,s.total)&&+x.term===s.term);if(d>=0){debts.splice(d,1);return} // đã nhập tay thành khoản nợ
+     it={id:'in_'+s.code,name:s.name,card:card.id};db.installments.push(it);made++}
+   if(/^Trả góp MB [\d.,]+K\/kỳ$/.test(it.name||''))it.name=s.name;
+   delete it.settled;
+   Object.assign(it,{code:s.code,total:s.total,per:s.per,term:s.term,startStmt:s.startStmt,feeMode:s.feeMode,fee:s.fee,rateMode:'none',rate:0});
+   if(s===PN&&+card.instFeeMonthly===97200)card.instFeeMonthly=0;
+   try{instSync(it)}catch(e){}
+ });
+ db._mbFix1118=1; // bản đối chiếu 18/11 đã được thay bằng bản này, không cho chạy lại đè số
+ db._mbInst2512={made,at:new Date().toISOString()};
+ // Khoản quẹt 8.043.000 lỡ được ghi thành chi tiêu trên thẻ thì nợ bị tính đôi với Pru 2 → hỏi rồi mới bỏ
+ const dup=(db.transactions||[]).find(t=>t&&t.group!=='company'&&t.flow==='out'&&t.account===card.id&&near(t.amount,PRU2.total)&&String(t.date)>='2026-12-18'&&String(t.date)<='2026-12-31');
+ if(dup&&db.installments.some(i=>i.code===PRU2.code)&&confirm('Thẻ MB đang có giao dịch chi "'+(dup.desc||'')+'" 8.043.000 ngày '+dup.date.split('-').reverse().join('/')+', trùng với khoản trả góp Pru 2 nên nợ bị tính hai lần.\n\nOK = bỏ giao dịch này, chỉ giữ khoản trả góp.\nHuỷ = giữ nguyên.'))db.transactions=db.transactions.filter(t=>t!==dup);
+ try{save()}catch(e){}try{typeof renderAll==='function'&&renderAll()}catch(e){}try{renderDebts()}catch(e){}try{renderInstList()}catch(e){}
+ try{toast('Thẻ MB: đủ 3 khoản trả góp'+(made?' · thêm mới '+made:'')+' ✓')}catch(e){}
+ console.log('[mbInst2512] made',made)}
+setTimeout(run,11000)})();</script>
+
 <script src="moneynote-story.js?v=1"></script>
 </body>
 </html>
