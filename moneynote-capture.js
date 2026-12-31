@@ -70,27 +70,109 @@ function longer(d){
    1. Hãng quen → đúng tên hãng.  2. Chuyển tiền có người nhận → tên người nhận.
    3. Còn lại: bỏ chữ thủ tục (thanh toán, giao dịch, công ty…), mã số, ngày giờ, tên thành phố ở cuối, tên của chính bạn.
    4. Không còn gì → “Chuyển tiền”, “Nhận tiền” hoặc tên danh mục. */
-const MORE=[[/highlands/,'Highlands'],[/starbucks/,'Starbucks'],[/phuc long/,'Phúc Long'],[/the coffee house/,'The Coffee House'],[/katinat/,'Katinat'],[/\bkfc\b/,'KFC'],[/lotteria/,'Lotteria'],[/jollibee/,'Jollibee'],[/mcdonald/,"McDonald's"],
-  [/circle\s?k\b/,'Circle K'],[/family\s?mart/,'FamilyMart'],[/gs\s?25/,'GS25'],[/7[\s-]?eleven/,'7-Eleven'],[/mini\s?stop/,'Ministop'],[/win\s?mart|vinmart/,'WinMart'],[/bach hoa xanh/,'Bách Hoá Xanh'],[/co\.?\s?op\s?(?:mart|food|xtra)/,'Co.op'],[/lotte\s?mart/,'Lotte Mart'],[/\baeon\b/,'Aeon'],[/mega market/,'Mega Market'],
-  [/long chau/,'Long Châu'],[/pharmacity/,'Pharmacity'],[/an khang/,'An Khang'],[/con cung/,'Con Cưng'],[/\btiki\b/,'Tiki'],[/petrolimex/,'Petrolimex'],[/pv\s?oil/,'PVOIL'],[/\bvetc\b/,'VETC'],[/\bepass\b/,'ePass'],[/vinasun/,'Vinasun'],[/mai linh/,'Mai Linh'],
-  [/\bcgv\b/,'CGV'],[/galaxy cinema/,'Galaxy Cinema'],[/netflix/,'Netflix'],[/spotify/,'Spotify'],[/youtube/,'YouTube'],[/icloud|apple\.com|apple services/,'Apple'],[/\bevn/,'EVN']];
+const MORE=[[/highlands/,'Highlands'],[/starbucks/,'Starbucks'],[/phuc long/,'Phúc Long'],[/the coffee house/,'The Coffee House'],[/katinat/,'Katinat'],[/trung nguyen/,'Trung Nguyên','Ăn uống'],[/\bkfc\b/,'KFC'],[/lotteria/,'Lotteria'],[/jollibee/,'Jollibee'],[/mcdonald/,"McDonald's"],[/pizza hut/,'Pizza Hut'],[/domino/,"Domino's",'Ăn uống'],[/haidilao/,'Haidilao','Ăn uống'],[/kichi\s?kichi/,'Kichi Kichi','Ăn uống'],[/golden gate/,'Golden Gate','Ăn uống'],
+  [/circle\s?k\b/,'Circle K','Ăn uống'],[/family\s?mart/,'FamilyMart','Ăn uống'],[/\bgs\s?25/,'GS25','Ăn uống'],[/7[\s-]?eleven/,'7-Eleven','Ăn uống'],[/mini\s?stop/,'Ministop','Ăn uống'],[/win\s?mart|vinmart/,'WinMart','Ăn uống'],[/bach hoa xanh/,'Bách Hoá Xanh','Ăn uống'],[/\bco\.?\s?op\s?(?:mart|food|xtra)/,'Co.op','Ăn uống'],[/lotte\s?mart/,'Lotte Mart','Mua sắm'],[/\baeon\b/,'Aeon','Mua sắm'],[/mega market/,'Mega Market','Mua sắm'],
+  [/long chau/,'Long Châu','Y tế'],[/pharmacity/,'Pharmacity','Y tế'],[/nha thuoc an khang/,'An Khang','Y tế'],[/vnvc/,'Tiêm chủng VNVC','Y tế'],[/con cung/,'Con Cưng','Gia đình'],[/bibo\s?mart/,'Bibo Mart','Gia đình'],[/kids\s?plaza/,'KidsPlaza','Gia đình'],
+  [/\btiki\b/,'Tiki'],[/uniqlo/,'Uniqlo','Mua sắm'],[/hasaki/,'Hasaki','Chăm sóc cá nhân'],[/\bguardian\b/,'Guardian','Chăm sóc cá nhân'],[/cellphones/,'CellphoneS','Mua sắm'],[/fpt shop/,'FPT Shop','Mua sắm'],[/hoang ha mobile/,'Hoàng Hà Mobile','Mua sắm'],[/nguyen kim/,'Nguyễn Kim','Mua sắm'],[/dien may cho lon/,'Điện máy Chợ Lớn','Mua sắm'],[/phong vu/,'Phong Vũ','Mua sắm'],[/fahasa/,'Fahasa','Giáo dục'],
+  [/petrolimex/,'Petrolimex','Di chuyển'],[/pv\s?oil/,'PVOIL','Di chuyển'],[/\bvetc\b/,'VETC'],[/\bepass\b/,'ePass'],[/vinasun/,'Vinasun'],[/mai linh/,'Mai Linh'],[/phuong trang|futa\b/,'Phương Trang','Di chuyển'],[/vietjet/,'Vietjet','Di chuyển'],[/vietnam airlines/,'Vietnam Airlines','Di chuyển'],[/bamboo airways/,'Bamboo Airways','Di chuyển'],
+  [/agoda/,'Agoda','Lưu trú'],[/booking\.com/,'Booking.com','Lưu trú'],[/airbnb/,'Airbnb','Lưu trú'],[/traveloka/,'Traveloka','Lưu trú'],
+  [/\bcgv\b/,'CGV','Giải trí'],[/galaxy cinema/,'Galaxy Cinema','Giải trí'],[/netflix/,'Netflix','Giải trí'],[/spotify/,'Spotify','Giải trí'],[/youtube/,'YouTube','Giải trí'],[/icloud|apple\.com|apple services/,'Apple'],[/garena/,'Garena','Giải trí'],
+  [/chatgpt|openai/,'ChatGPT'],[/\bclaude\b|anthropic/,'Claude'],[/\bcanva\b/,'Canva'],[/(?:facebook|facebk|meta)\b.*\bads?\b|facebk/,'Quảng cáo Facebook'],[/google\b.*\bads?\b/,'Quảng cáo Google'],
+  [/prudential|\bpru\b/,'Bảo hiểm Prudential','Bảo hiểm'],[/manulife/,'Bảo hiểm Manulife','Bảo hiểm'],[/\baia\b/,'Bảo hiểm AIA','Bảo hiểm'],[/dai[\s-]?ichi/,'Bảo hiểm Dai-ichi','Bảo hiểm'],[/generali/,'Bảo hiểm Generali','Bảo hiểm'],[/\bbao viet\b/,'Bảo hiểm Bảo Việt','Bảo hiểm']];
+/* Tình huống thường ngày: [mẫu không dấu, mô tả, danh mục, 1 = giữ tên nơi chi nếu tin có nêu]. Xét từ trên xuống, dòng cụ thể đứng trước.
+   Danh mục trống = chỉ đổi mô tả. */
+const OUT=[
+  /* phí ngân hàng, vay nợ, rút nạp */
+  [/phi (?:dv |dich vu )?(?:sms|tin nhan)|sms banking/,'Phí SMS','Khác'],[/phi thuong nien/,'Phí thường niên','Khác'],[/phi (?:quan ly|duy tri) (?:tk|tai khoan|the)/,'Phí tài khoản','Khác'],[/phi (?:chuyen doi )?tra gop/,'Phí trả góp','Khác'],
+  [/phi (?:tre han|cham|phat)|phat cham|lai cham|lai qua han/,'Phí trễ hạn','Khác'],[/phi (?:chuyen (?:tien|khoan)|ck|gd|giao dich)\b/,'Phí chuyển tiền','Khác'],[/phi rut tien/,'Phí rút tiền','Khác'],[/phi (?:ngoai te|chuyen doi ngoai)/,'Phí ngoại tệ','Khác'],
+  [/tra gop/,'Trả góp',''],[/tien lai|lai vay|tra lai (?:vay|ngan hang)/,'Lãi vay','Lãi vay'],[/tra no|tat toan (?:khoan )?vay|tra tien (?:vay|muon)/,'Trả nợ',''],[/cho (?:vay|muon)|muon tien/,'Cho mượn',''],[/\bhui\b/,'Tiền hụi',''],
+  [/(?:gui|mo|nop) (?:tien )?(?:tiet kiem|tk tiet kiem)/,'Gửi tiết kiệm',''],[/chung khoan/,'Chứng khoán',''],[/rut tien/,'Rút tiền ATM',''],[/nap (?:tien )?(?:vao )?(?:vi )?momo/,'Nạp ví MoMo',''],[/nap (?:tien )?(?:vao )?(?:vi )?zalopay/,'Nạp ví ZaloPay',''],[/nap (?:tien )?(?:vao )?(?:vi )?shopee\s?pay/,'Nạp ShopeePay',''],
+  /* hoá đơn nhà */
+  [/(?:nap|mua) (?:tien |the )?(?:cho )?(?:dien thoai|dt|sdt|thue bao|di dong)|the cao|nap (?:data|4g|5g)|goi (?:data|4g|5g)/,'Nạp điện thoại','Điện thoại'],[/cuoc (?:dien thoai|dt|di dong|tra sau)|tien dien thoai/,'Cước điện thoại','Điện thoại'],
+  [/(?:tien|hoa don|hd|cuoc) dien(?! (?:thoai|tu|may|lanh))|dien luc|evn[a-z]*/,'Tiền điện','Điện'],[/(?:tien|hoa don|hd) nuoc(?! (?:uong|ngot|mam|hoa))|cap nuoc|sawaco|nuoc sach/,'Tiền nước','Nước'],[/internet|\bwifi\b|cap quang|fpt telecom/,'Internet','Internet'],[/truyen hinh|\bvtvcab\b|\bmytv\b/,'Truyền hình','Truyền hình'],
+  [/(?:tien|thue|coc) (?:nha|phong|tro)(?! (?:hang|nghi|thuoc|khoa|sach|kham))|nha tro/,'Tiền nhà','Thuê nhà'],[/phi (?:quan ly|chung cu|dich vu chung cu|dv chung cu)|\bpql\b/,'Phí chung cư','Thuê nhà'],[/(?:tien|doi|binh|mua) gas\b/,'Tiền gas','Gia đình'],[/(?:tien|phi|gom) rac\b|phi ve sinh/,'Tiền rác','Gia đình'],[/giup viec/,'Giúp việc','Gia đình'],[/(?:ve sinh|sua|bom ga) may lanh/,'Máy lạnh','Gia đình'],[/sua (?:nha|ong nuoc|dien nuoc|mai)|chong dot|chong tham/,'Sửa nhà','Gia đình'],[/giat (?:ui|say|la|do)/,'Giặt ủi','Gia đình'],
+  /* con cái, học hành */
+  [/hoc them/,'Học thêm','Giáo dục'],[/hoc phi|tien (?:hoc|truong|ban tru)|dong hoc/,'Học phí','Giáo dục'],[/truong (?:mam non|mau giao|tieu hoc|thcs|thpt)|mam non|mau giao/,'Trường học','Giáo dục',1],[/anh ngu|tieng anh|anh van|ielts|toeic/,'Học tiếng Anh','Giáo dục',1],[/hoc (?:boi|ve|dan|vo|mua)\b/,'Lớp năng khiếu','Giáo dục'],[/khoa hoc|lop hoc|hoi thao/,'Khoá học','Giáo dục',1],[/sach (?:vo|giao khoa)|\bsgk\b|do dung hoc tap|dong phuc/,'Đồ dùng học tập','Giáo dục'],[/nha sach|mua sach/,'Mua sách','Giáo dục',1],
+  [/(?<!bim )bim(?! bim)|\bta (?:giay|quan|dan)\b|mua ta\b/,'Tã bỉm','Gia đình'],[/sua (?:bot|cho (?:be|con))\b/,'Sữa cho bé','Gia đình'],[/do choi/,'Đồ chơi','Gia đình'],[/(?:quan ao|do|giay|dep) (?:cho )?(?:be|con|tre em|so sinh)\b/,'Đồ cho bé','Gia đình'],[/khu vui choi|nha banh|cong vien/,'Khu vui chơi','Giải trí',1],
+  /* sức khoẻ, bảo hiểm */
+  [/tiem (?:chung|ngua|phong)|vac\s?xin|vaccine/,'Tiêm chủng','Y tế'],[/nha khoa|nho rang|tram rang|nieng rang/,'Nha khoa','Y tế',1],[/xet nghiem/,'Xét nghiệm','Y tế'],[/vien phi/,'Viện phí','Y tế'],[/benh vien|phong kham/,'Khám bệnh','Y tế',1],[/kham (?:benh|thai|suc khoe|mat|rang)/,'Khám bệnh','Y tế'],[/nha thuoc|pharmacy|hieu thuoc|thuoc tay|mua thuoc(?! la)/,'Mua thuốc','Y tế',1],[/mat kinh|kinh can/,'Mắt kính','Y tế',1],
+  [/\bbhyt\b|bao hiem y te/,'BHYT','Bảo hiểm'],[/\bbhxh\b|bao hiem xa hoi/,'BHXH','Bảo hiểm'],[/bao hiem (?:xe|o to|oto|tnds)/,'Bảo hiểm xe','Bảo hiểm'],[/bao hiem|\bbhnt\b/,'Bảo hiểm','Bảo hiểm'],
+  /* đi lại */
+  [/(?:do|tien|mua) xang|xang dau|cay xang|tram xang/,'Đổ xăng','Di chuyển'],[/(?:gui|giu|trong|dau) xe|bai xe|parking/,'Gửi xe','Di chuyển'],[/rua xe/,'Rửa xe','Di chuyển'],[/sua xe|thay (?:nhot|dau)|bao duong|va xe|(?:thay|mua) (?:lop|vo) xe|phu tung/,'Sửa xe','Di chuyển'],[/dang kiem/,'Đăng kiểm','Di chuyển'],[/phat (?:nguoi|giao thong|vi pham|vphc)/,'Phạt giao thông','Di chuyển'],[/phi (?:duong bo|cau duong)|thu phi|\bbot\b/,'Phí cầu đường','Di chuyển'],
+  [/ve may bay|airlines|airways/,'Vé máy bay','Di chuyển'],[/ve xe|xe khach|limousine/,'Vé xe','Di chuyển'],[/ve tau|duong sat|\bmetro\b/,'Vé tàu','Di chuyển'],[/khach san|\bhotel\b|resort|homestay|nha nghi/,'Khách sạn','Lưu trú',1],[/du lich|\btour\b/,'Du lịch','Giải trí',1],
+  /* hiếu hỉ, biếu tặng, lễ Tết */
+  [/an cuoi|(?:mung|dam|tien|thiep|tiec) cuoi|cuoi hoi/,'Mừng cưới','Hiếu hỉ'],[/phung (?:dieu|vieng)|dam (?:tang|ma)|chia buon|vong hoa/,'Phúng điếu','Hiếu hỉ'],[/dam gio|cung (?:gio|kieng|ram|ong|to tien|dat)|do cung|(?:trai cay|hoa) cung|nhang den/,'Cúng giỗ','Hiếu hỉ'],[/thoi noi|day thang/,'Thôi nôi','Hiếu hỉ'],[/tan gia/,'Tân gia','Hiếu hỉ'],[/sinh nhat/,'Sinh nhật','Hiếu hỉ'],
+  [/li xi|mung tuoi/,'Lì xì','Biếu tặng / Từ thiện'],[/tu thien|cong duc|cung duong|quyen gop|ung ho|mat tran to quoc|\bmttq\b/,'Từ thiện','Biếu tặng / Từ thiện'],[/qua (?:tang|tet|bieu)|tang qua|mua qua/,'Quà tặng','Biếu tặng / Từ thiện'],[/(?:sam|do|hoa|cho) tet|banh chung|banh tet|mut tet/,'Sắm Tết','Gia đình'],
+  [/(?:bieu|gui) (?:tien )?(?:cho )?(?:ba me|bo me|cha me|me|bo|ong ba|ba ngoai|ba noi)\b/,'Biếu ba mẹ','Gia đình'],[/sinh hoat(?: phi)?|chi tieu gia dinh/,'Sinh hoạt phí','Gia đình'],
+  /* ăn uống */
+  [/an sang/,'Ăn sáng','Ăn uống'],[/an trua|com trua/,'Ăn trưa','Ăn uống'],[/an toi|com toi/,'Ăn tối','Ăn uống'],[/an vat/,'Ăn vặt','Ăn uống'],[/tien (?:an|com)\b/,'Tiền ăn','Ăn uống'],[/tra sua/,'Trà sữa','Ăn uống',1],[/ca phe|\bcafe\b|\bcoffee\b|\bcf\b/,'Cà phê','Ăn uống',1],[/banh kem/,'Bánh kem','Ăn uống',1],[/\bdi cho\b/,'Đi chợ','Ăn uống'],[/tap hoa/,'Tạp hoá','Ăn uống',1],[/trai cay/,'Trái cây','Ăn uống',1],[/quan nhau|di nhau|\bbeer\b|bia hoi/,'Quán nhậu','Ăn uống',1],
+  [/nha hang|restaurant|quan an|\bbuffet\b|(?:quan|tiem|com|bun|pho|hu tieu|banh mi|mi quang|lau|chao|xoi) (?:com|bo|ga|tam|cha|rieu|heo|vit|hai san|oc|nieu|ha noi|dau|nam|vang)\b|\bbun bo\b|hu tieu|banh mi|mua do an/,'Ăn uống','Ăn uống',1],
+  /* bản thân, giải trí, mua sắm */
+  [/(?:cat|hot|uon|nhuom|lam) toc|goi dau|barber|hair salon/,'Cắt tóc','Chăm sóc cá nhân'],[/\bgym\b|\byoga\b|the hinh|fitness/,'Tập gym','Chăm sóc cá nhân',1],[/\bspa\b|massage|lam nail/,'Spa','Chăm sóc cá nhân',1],[/my pham/,'Mỹ phẩm','Chăm sóc cá nhân',1],
+  [/pickleball|cau long|tennis|san bong|da bong/,'Thể thao','Giải trí',1],[/xem phim|rap phim|cinema/,'Xem phim','Giải trí',1],[/karaoke/,'Karaoke','Giải trí',1],[/nap game|\bsteam\b/,'Nạp game','Giải trí'],
+  [/(?:phi|tien) (?:ship|giao hang)|\bghtk\b|\bghn\b|viettel post|j&t/,'Phí giao hàng','Mua sắm'],[/quan ao|giay dep|thoi trang/,'Quần áo','Mua sắm',1],[/dien may|do gia dung|noi that/,'Đồ gia dụng','Mua sắm',1],
+  /* giấy tờ, công việc */
+  [/khac dau/,'Khắc dấu','Khác'],[/cong chung|chung thuc|sao y/,'Công chứng','Khác'],[/truoc ba/,'Lệ phí trước bạ','Khác'],[/(?:nop|dong|tien) thue|thue (?:tncn|dat|mon bai|gtgt)/,'Nộp thuế','Khác'],[/an phi|le phi/,'Lệ phí','Khác'],[/photo(?:copy)?\b|in an\b/,'Photo, in ấn','Khác'],[/ten mien|hosting|\bdomain\b/,'Tên miền, hosting','Khác'],[/cong tac phi|tam ung/,'Công tác phí','Khác'],[/dat coc|tien coc/,'Đặt cọc','Khác']];
+const IN=[
+  [/hoan thue/,'Hoàn thuế','Khác'],[/hoan ung|cong tac phi/,'Hoàn ứng','Khác'],[/tam ung/,'Tạm ứng','Khác'],
+  [/luong thang 13|tien thuong|thuong (?:tet|thang|kpi|quy|nam|le|cuoi nam)\b/,'Thưởng','Thưởng'],[/tang ca|lam them|lam ngoai gio/,'Tăng ca','Thu nhập tăng ca'],[/(?:tra|tien|chi|tt) luong|\bluong (?:thang|t\s?\d|ky|nv|nhan vien|\d)|^luong$|salary/,'Lương','Lương'],
+  [/co tuc/,'Cổ tức','Lợi nhuận đầu tư'],[/lai (?:tien gui|nhap goc|tiet kiem|khong ky han|tk|tai khoan|suat)|tra lai (?:tien gui|tk|tai khoan|tiet kiem)|^lai$|interest/,'Lãi tiền gửi','Lợi nhuận đầu tư'],[/tat toan (?:so )?tiet kiem/,'Rút tiết kiệm',''],
+  [/phi tu van|thu lao|nhuan but|phi dich vu|dich vu phap ly|soan thao/,'Phí tư vấn','Dịch vụ'],[/li xi|mung tuoi/,'Lì xì','Được tặng / cho'],[/(?:tien|tra) no|tra tien (?:muon|vay)/,'Thu nợ',''],[/thanh ly|ban (?:do|xe|dien thoai|laptop)\b/,'Bán đồ','Bán đồ / thanh lý'],[/(?:tien|thue) nha\b/,'Tiền cho thuê','Khác'],[/\bhui\b/,'Tiền hụi',''],[/(?:tien|hoan) coc/,'Hoàn cọc','Khác']];
+/* mẫu phải khớp trọn từ: “cong chung hop dong” không phải “ung ho” */
+[OUT,IN].forEach(L=>L.forEach(x=>{x[0]=new RegExp('(?<![a-z0-9])(?:'+x[0].source+')(?![a-z])')}));
+/* chữ không dấu hay gặp → có dấu. Chỉ đổi cụm chắc nghĩa, không đoán tên người, tên quán */
+const ACC=Object.fromEntries('nhà hàng,quán cơm tấm,quán cơm,cơm tấm,cơm niêu,cơm gà,bún bò,bún chả,bún đậu,bún riêu,hủ tiếu,bánh mì,bánh cuốn,bánh canh,bánh xèo,bánh kem,mì quảng,mì cay,phở bò,phở gà,quán ăn,quán nhậu,quán ốc,hải sản,trà sữa,cà phê,trái cây,tạp hoá,siêu thị,nhà thuốc,bệnh viện,phòng khám,nha khoa,nhà sách,mắt kính,khách sạn,nhà nghỉ,trường mầm non,trường tiểu học,mầm non,anh ngữ,khoá học,du lịch,khu vui chơi,thời trang,mỹ phẩm,nội thất,điện máy,thực phẩm,nước uống,văn phòng phẩm,vật liệu xây dựng,sửa chữa,quần áo,mua đồ,mua hàng,mua sách,mua thuốc,đồ ăn,đặt cọc,gia đình,văn phòng,tiền mua,tiền công,tiền hàng,hoá đơn,dịch vụ,tiền gửi'.split(',').map(x=>[nz(x),x]));
+const RE_ACC=new RegExp('(?<![\\p{L}\\d])('+Object.keys(ACC).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\d])','giu');
+const accent=t=>/[^\x00-\x7f]/.test(t)?t:t.replace(RE_ACC,m=>ACC[m.toLowerCase()]).replace(/^tien (?=\p{Ll})/iu,'tiền ');
+const hasCat=(c,flow)=>!!c&&((DOMAIN_CATS.personal[flow]||[]).some(x=>x[0]===c));
+const refund=n=>/hoan tien|hoan tra|\brefund|cash\s?back/.test(n);
+/* → [mẫu, mô tả, danh mục, giữ tên] của hãng hoặc tình huống khớp, null nếu không có */
+const shopOf=n=>/di chuyen xanh va thong minh/.test(n)?[0,'Green SM','Di chuyển']:n.split(' ').length<=14&&[...BRANDS,...MORE].find(x=>x[0].test(n))||null;
+const lifeOf=(n,flow)=>(flow==='in'?IN:OUT).find(x=>x[0].test(n))||null;
+/* phí và nạp rút nói rõ việc hơn tên hãng: “phí thường niên”, “nạp ví ShopeePay” */
+const FIRST=OUT.filter(x=>/^(?:Phí |Nạp |Rút )/.test(x[1])&&x[1]!=='Phí giao hàng'&&x[1]!=='Phí chung cư');
+function catOf(d,flow){
+  const n=nz(d).replace(/\s+/g,' ').trim();const nc=window.mnNewCat?mnNewCat(d,flow):'';if(hasCat(nc,flow))return nc;if(flow==='in'&&refund(n))return '';
+  const x=flow==='out'&&(FIRST.find(y=>y[0].test(n))||shopOf(n))||lifeOf(n,flow),c=x&&x[2];return hasCat(c,flow)?c:''}
 const PHR=['thanh toan','giao dich','chuyen tien','chuyen khoan','noi dung','the tin dung','ma qr','vnpay qr','qr code','qr pay','vietqr','chuyen nhanh','napas 247','so tien','don hang','cua hang','chi nhanh','cong ty','trach nhiem huu han','co phan','mot thanh vien','tai khoan','ngan hang'].map(x=>x.split(' ')).sort((a,b)=>b.length-a.length);
 const DROP=/^(?:ck|qr|nd|gd|ft|ibft|napas|vietqr|pos|ecom|online|payment|purchase|ref|trace|ctcp|cty|tnhh|mtv|jsc|ltd|payoo|onepay|vnpay|momo|zalopay|luc|ngay|vnd)$/;
 const LEAD=/^(?:tai|qua|tu|den|toi|cho|so|cp|dv|tm|tmdv|ve|va|cua|voi|o|to|at|ch|cn|[&+,|:-]+)$/,TAIL=/^(?:tai|qua|tu|den|toi|cho|va|cua|voi|so|[&+,|:-]+)$/;
 const CITY=[['ho','chi','minh'],['viet','nam'],['ha','noi'],['tp','hcm'],['sai','gon']];
 const titled=t=>/\p{Ll}/u.test(t)?t:t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
+/* tin chỉ nêu thẻ hoặc mã chuyển khoản của ngân hàng → “Thẻ tín dụng VIB”, “Chuyển khoản MB” */
+const BANKS={mb:'MB',mbbank:'MB',vib:'VIB',vp:'VP',vpbank:'VP',vcb:'VCB',vietcombank:'VCB',tcb:'TCB',techcombank:'TCB',acb:'ACB',bidv:'BIDV',vietinbank:'VietinBank',tpbank:'TPBank',agribank:'Agribank',sacombank:'Sacombank',lpbank:'LPBank',hdbank:'HDBank',shb:'SHB',ocb:'OCB',msb:'MSB'};
+const BK='('+Object.keys(BANKS).sort((a,b)=>b.length-a.length).join('|')+')';
+const RE_CT=new RegExp('^'+BK+'[\\s.-]?ct\\b'),RE_CARD=new RegExp('^(?:so )?the (?:tin dung|td)\\b(?:\\s*(?:quoc te|cua|ngan hang))*\\s*'+BK+'?(?![a-z])'),RE_PAY=new RegExp('^(?:thanh toan|tra)(?: no| du no)? the(?: tin dung| td)?\\s*'+BK+'(?![a-z])');
+function plain(n){
+  let m=RE_CT.exec(n);if(m)return 'Chuyển khoản '+BANKS[m[1]];
+  if(m=RE_PAY.exec(n))return 'Trả thẻ '+BANKS[m[1]];
+  if(m=RE_CARD.exec(n))return 'Thẻ tín dụng'+(m[1]?' '+BANKS[m[1]]:'');
+  return ''}
+const NONE=/^(?:Chuyển tiền|Nhận tiền|Chi tiêu)$/;
 function brief(d,flow,cat){
   d=String(d||'').normalize('NFC').replace(/\s+/g,' ').trim();
   const n=nz(d).trim(),own=nz((cfg().me||{}).name||'').replace(/\s+/g,' ').trim();
-  if(/di chuyen xanh va thong minh/.test(n))return 'Green SM';
-  if(n.split(' ').length<=12)for(const [re,b] of [...BRANDS,...MORE])if(re.test(n))return b;
+  const shop=shopOf(n);
+  if(flow==='in'&&refund(n))return shop&&shop[1].length<=13?'Hoàn tiền '+shop[1]:'Hoàn tiền';
+  const life=lifeOf(n,flow);
+  if(flow!=='in'){const f=FIRST.find(x=>x[0].test(n));if(f)return f[1]}
+  if(shop&&!RE_CT.test(n))return shop[1];
+  if(RE_PAY.test(n))return plain(n);
+  if(life&&!life[3])return life[1];
+  if(RE_CT.test(n)||!life&&plain(n))return plain(n);
   const moved=/chuyen (?:tien|khoan)|\bck\b/.test(n);
   const cut=(W,max)=>{   // W: các từ gốc → tối đa max từ, 24 ký tự
     const o=[];let k=0;for(const w of W){const real=/[\p{L}\d]/u.test(w);if(real&&k>=max||(o.join(' ')+' '+w).trim().length>24&&o.length)break;o.push(w);if(real)k++}
     while(o.length&&TAIL.test(nz(o[o.length-1])))o.pop();return o.join(' ')};
   /* người nhận: tên viết hoa đứng sau “đến, tới, cho, người nhận” */
   if(flow!=='in'&&moved){const m=/(?:^|\s)(?:đến|tới|cho|den|toi|DEN|TOI|CHO|[Nn]gười nhận|[Nn]guoi nhan)\s*:?\s+((?:\p{Lu}+\s?){2,5})(?=$|[\s.,;:|-])/u.exec(d);
-    if(m&&!(own&&nz(m[1]).trim()===own))return titled(cut(m[1].trim().split(' ').filter(w=>!/\d/.test(w)),4))}
+    if(m&&!(own&&nz(m[1]).trim()===own)){
+      /* có nội dung sau tên thì nội dung nói rõ hơn tên */
+      const rest=d.slice(m.index+m[0].length).replace(/^[\s.,;:|-]+/,'');if(rest.split(' ').length>=2){const b=brief(rest,flow);if(b.split(' ').length>=2&&!NONE.test(b))return b}
+      return titled(cut(m[1].trim().split(' ').filter(w=>!/\d/.test(w)),4))}}
+  /* “TÊN chuyen tien NỘI DUNG” → nội dung */
+  const cm=/^(?:\S+ ){2,5}?(?:chuyen (?:tien|khoan)|chuyển (?:tiền|khoản)|ck)\s+(?!cho\s|den\s|toi\s|đến\s|tới\s)(\S+ .+)$/i.exec(d);
+  if(cm&&!life){const b=brief(cm[1],flow);if(b.split(' ').length>=2&&!NONE.test(b))return b}
   let W=d.replace(/[*_/|;:()\[\]"]+/g,' ').replace(/[.,]+(?=\s|$)/g,' ').replace(/(^|\s)[.,]+/g,' ').split(/\s+/).filter(Boolean);
   const N=()=>W.map(w=>nz(w));
   const strike=P=>{for(let i=0;i+P.length<=W.length;){const M=N();if(P.every((x,k)=>M[i+k]===x))W.splice(i,P.length);else i++}};
@@ -102,7 +184,9 @@ function brief(d,flow,cat){
   for(let go=true;go&&W.length;){go=false;const M=N();
     if(W.length>1&&/^(?:vn|vnm|hcm|tphcm|tp\.?hcm|hcmc|hn|sg|hanoi|q\.?\d+)$/.test(M[M.length-1])){W.pop();go=true;continue}
     for(const c of CITY)if(W.length>=c.length+2&&c.every((x,k)=>M[M.length-c.length+k]===x)){W.splice(-c.length);go=true;break}}
-  const t=titled(cut(W,4));
+  const words=W.filter(w=>/\p{L}/u.test(w)).length;
+  if(life&&words<=Math.max(2,nz(life[1]).split(' ').length))return life[1];
+  const t=accent(titled(cut(W,4)));
   if(t.length>1&&/\p{L}/u.test(t))return t.charAt(0).toUpperCase()+t.slice(1);
   return moved?(flow==='in'?'Nhận tiền':'Chuyển tiền'):cat&&cat!=='Khác'?cat:flow==='in'?'Nhận tiền':'Chi tiêu'}
 /* ghi chú lưu vào sổ: “Tự ghi - VP”, “Tự ghi - Max” */
@@ -173,7 +257,7 @@ function parse(raw,at){
   else{
     const i=/nhan tien|nhan duoc|da nhan|ghi co|hoan tien|hoan tra|cong tien/.test(n),o=/thanh toan|ghi no|chuyen tien|da chuyen|chi tieu|tru tien|\bmua\b/.test(n);
     flow=i&&!o?'in':'out';if(i===o)why.push('Chưa rõ thu hay chi')}
-  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien(?! dien thoai)|rut tien|nop tien|noi bo|tu chuyen|cung chu|giua (?:cac|hai) tai khoan/.test(n)){why.push('Có thể là tự chuyển');self=true}
+  if(/tra no the|thanh toan (?:the tin dung|du no|sao ke)|nap tien(?! dien thoai)|rut tien|nop tien|tiet kiem|noi bo|tu chuyen|cung chu|giua (?:cac|hai) tai khoan/.test(n)){why.push('Có thể là tự chuyển');self=true}
   /* mô tả, danh mục, ngày: dùng lại bộ đọc tin của ô Nhập nhanh */
   let g=null;try{const body=lines.slice(1).join(' ');g=(window.ftParseQuick(body+(/so du|\bsd\b|giao dich|vnd/.test(nz(body))?'':' giao dịch VND'))||[])[0]}catch(e){}
   const d0=iso(new Date(at));let date=g&&g.date||d0;const gap=(dayN(date)-dayN(d0))/DAY;if(!(gap>=-5&&gap<=1))date=d0;
@@ -182,7 +266,7 @@ function parse(raw,at){
   if(!desc||g.src!=='sms'||desc===category||/^(?:bạn|quý khách) đã/i.test(desc)){
     const last=lines[lines.length-1],m=/(?:^|\s)(?:cho|tại|tới|đến|từ)\s+(\S.*?)[.\s]*$/i.exec(last);desc=(m?m[1]:last).slice(0,80);redo=true}
   if(redo){try{const g2=window.ftParseQuick((flow==='in'?'+':'-')+am[0].v+' VND giao dịch. ND: '+desc)[0];if(g2)category=g2.category}catch(e){}}
-  if(flow==='out')category=shopCat(lines.slice(1).join(' '),desc)||category;
+  category=(flow==='out'&&window.mnNewCat&&hasCat(mnNewCat(desc,flow),flow)?mnNewCat(desc,flow):'')||flow==='out'&&shopCat(lines.slice(1).join(' '),desc)||catOf(desc,flow)||category;
   /* tài khoản: đã học > khớp tên app với tên tài khoản cùng loại */
   /* app Max của VIB chỉ dành cho thẻ tín dụng */
   let card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
@@ -410,8 +494,10 @@ window.capLearned=function(){
   sheet('Cách ghi đã nhớ','<div class="cap-p">Khi bạn sửa mô tả hoặc danh mục của một khoản tự ghi, lần sau cùng nơi đó app ghi đúng như vậy.</div>'+(L.length?L.map(([k,v],i)=>'<div class="cap-i" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(v[0])+'</div><div class="cap-s">'+esc(v[1])+'</div></div><button type="button" class="btn" style="min-height:44px;font-size:15px;flex:none;width:auto;padding:0 16px" onclick="capForget('+i+')">Quên</button></div>').join(''):'<div class="cap-p">Chưa có gì.</div>'))};
 /* Các khoản đã tự ghi theo cách cũ: tính mô tả ngắn và ghi chú mới. Khoản bạn đã tự sửa mô tả thì giữ nguyên mô tả.
    Số tiền, ngày, tài khoản không đổi. */
+/* khoản cũ không tự chuyển sang nhóm mới */
+const oldCat=(d,f)=>{const c=catOf(d,f);return window.mnNewCats&&mnNewCats.has(c)?'':c};
 function oldOnes(){
-  const L=cfg().learn||{};
+  const L=cfg().learn||{},W=Object.fromEntries((cfg().was||[]).map(w=>[w.id,w]));
   return (db.transactions||[]).filter(t=>t.src==='cap').map(t=>{
     const first=/^Tự ghi từ thông báo\s*([\s\S]*)$/.exec(t.note||''),dot=/^Tự ghi · (.+)$/.exec(t.note||'');
     const rest=first?first[1]:dot?dot[1]:'',m=APPS.exec(rest),app=first?(m?m[1]:rest.length<=24?rest:''):rest;
@@ -419,6 +505,10 @@ function oldOnes(){
     if(t.flow==='xfer')return {t,n:{desc:first?xferDesc(t.to):t.desc,category:t.category,note}};
     let desc=t.desc||'',category=t.category;
     const yours=t.ca?!!L[t.ca[0]]||desc!==t.ca[1]:!first&&/[^\x00-\x7f]/.test(desc);
+    /* lần rút gọn trước có thể đã cắt mất chữ đầu: xem lại nội dung gốc còn giữ trong khoá */
+    const from=t.ca?t.ca[0].slice(t.flow.length+1):nz((W[t.id]||{}).desc||desc).trim(),hit=plain(from)||shopOf(from)||lifeOf(from,t.flow)||t.flow==='in'&&refund(from),pl=hit&&!(lifeOf(from,t.flow)||[])[3]&&brief(from,t.flow,category);
+    if(!yours&&(first||category==='Khác'))category=t.flow==='out'&&shopCat(from,from)||oldCat(from,t.flow)||category;
+    if(pl&&!(t.ca&&yours)&&(!yours||t.desc===(W[t.id]||t).desc))return {t,n:{desc:pl,category,note,...(t.ca?{ca:[t.ca[0],pl,category]}:{})}};
     if(yours)return {t,n:{desc,category,note}};
     if(first){
       /* mô tả lỡ chứa cả tin ngân hàng thì đọc lại từ đầu */
@@ -430,7 +520,7 @@ const redraw=()=>{save();try{renderAll()}catch(e){}render()};
 window.capFix=function(){
   const L=oldOnes();if(!L.length)return;
   const was=L.map(({t})=>({id:t.id,desc:t.desc,category:t.category,note:t.note,...(t.ca?{ca:t.ca}:{})}));
-  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),fixed:2,was};redraw();
+  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),fixed:4,was};redraw();
   if(document.querySelector('.modal-overlay.open:not(#cap-modal)'))toastUndo('Đã chỉnh '+L.length+' khoản tự ghi',capFixUndo);else capFixed()};
 window.capFixed=function(){
   const L=(cfg().was||[]).map(w=>({w,t:(db.transactions||[]).find(x=>x.id===w.id)})).filter(x=>x.t);
@@ -440,7 +530,7 @@ window.capFixUndo=function(){
   (cfg().was||[]).forEach(w=>{const t=(db.transactions||[]).find(x=>x.id===w.id);if(t)Object.assign(t,w)});
   const {was,...c}=cfg();db._cap=c;redraw();capClose();toast('Đã trả lại nội dung cũ')};
 /* chỉnh một lần, sau khi đồng bộ xong để sửa đúng bản mới nhất */
-const fixOnce=()=>{if(window._origSave&&(cfg().fixed||0)<2)capFix()};
+const fixOnce=()=>{if(window._origSave&&(cfg().fixed||0)<4)capFix()};
 window.capForget=function(i){const L={...(cfg().learn||{})},k=Object.keys(L).reverse()[i];delete L[k];db._cap={...cfg(),learn:L};save();capLearned()};
 /* đủ thông tin và không nghi trùng → ghi một lượt được */
 const ready=p=>!!p.it.account&&!p.pair&&!p.why.some(w=>/^(?:Có thể đã ghi|Có nhiều số tiền|Có thể là (?:ngoại tệ|tin quảng cáo)|Chưa rõ thu|Hoàn tiền hay)/.test(w))&&(p.it.flow!=='xfer'||p.it.other&&p.it.other!==p.it.account);
@@ -490,7 +580,7 @@ window.capPair=function(id){
 /* sửa hoặc xoá một khoản từ bảng “Vừa ghi” xong thì bảng cập nhật theo */
 const cm=window.closeModal;if(cm)window.closeModal=function(){const r=cm.apply(this,arguments);const g=learn();if(g)save();if(g||fresh.length)setTimeout(()=>{render();if(g)toast('Đã nhớ cho lần sau: '+g)},50);return r};
 
-window.mnCapture={shopCat,brief,src,parse,take,drain,render,tick:()=>tick()};
+window.mnCapture={shopCat,catOf,brief,src,parse,take,drain,render,tick:()=>tick()};
 const tick=()=>{if(document.visibilityState==='visible'){fixOnce();drain()}};
 document.addEventListener('visibilitychange',()=>setTimeout(tick,800));
 window.addEventListener('online',()=>setTimeout(tick,1500));

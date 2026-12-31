@@ -463,7 +463,7 @@
     const byCat={};(db.transactions||[]).forEach(t=>{if(t.flow!=='out')return;if((t.date||'').slice(0,7)!==repMonth)return;if(repGroup&&t.group!==repGroup)return;byCat[t.category||'Khác']=(byCat[t.category||'Khác']||0)+(+t.amount||0)});
     const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const catTot=cats.reduce((s,c)=>s+c[1],0)||1;
     document.getElementById('rep-cats').innerHTML=cats.length?cats.map(([c,v],i)=>`
-      <div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span>${esc(c)}</span><b>${fmtK(v)} đ · ${Math.round(v/catTot*100)}%</b></div>
+      <div role="button" data-mncat="${esc(c)}" data-mnm="${repMonth}" data-mng="${repGroup||''}" style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span>${esc(c)}</span><b>${fmtK(v)} đ · ${Math.round(v/catTot*100)}%</b></div>
       <div style="height:10px;background:var(--light);border-radius:5px"><div style="height:10px;width:${Math.max(2,Math.round(v/cats[0][1]*100))}%;background:${CAT_COLORS[i%CAT_COLORS.length]};border-radius:4px"></div></div></div>`).join('')
       :'<div style="color:var(--muted);font-size:13px">Chưa có khoản chi trong tháng này</div>';
     // Top 10
