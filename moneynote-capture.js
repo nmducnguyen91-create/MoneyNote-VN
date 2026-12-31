@@ -55,18 +55,59 @@ function shopCat(body,desc){
   const n=nz(body),d=nz(desc).trim();
   for(const [c,re] of SHOPS)if(re.test(n))return c;
   return /^(?:be|xanh)$/.test(d)||/\btai (?:be|xanh)\s*(?:$|[.,;|*]|luc\b|ngay\b)/.test(n)?'Di chuyển':''}
-/* mô tả lưu vào sổ: tên hãng quen, hoặc bỏ tiền tố công ty, mã giao dịch và chữ in hoa; tối đa 36 ký tự */
+/* tên hãng quen */
 const BRANDS=[[/shopee\s?food/,'ShopeeFood'],[/grab\s?food/,'GrabFood'],[/\bbe\s?food/,'BeFood'],[/grab\s?mart/,'GrabMart'],[/shopee\s?pay/,'ShopeePay'],[/shopee/,'Shopee'],[/\bgrab/,'Grab'],
   [/xanh\s?sm|green\s?sm|di chuyen xanh|\bgsm\b|^xanh$/,'Green SM'],[/\bbe\s?(?:group|bike|car|taxi|delivery)\b|^be$/,'Be'],[/tik\s?tok\s?shop/,'TikTok Shop'],[/lazada/,'Lazada'],[/dien may xanh/,'Điện máy Xanh'],[/the\s?gioi\s?di\s?dong/,'Thế giới di động']];
-function brief(d){
+/* bản dài (tối đa 36 ký tự): không lưu vào sổ, chỉ làm khoá để nhớ cách bạn sửa và nhận ra tin trùng */
+function longer(d){
   const n=nz(d).trim();if(/di chuyen xanh va thong minh/.test(n))return 'Green SM';if(n.split(/\s+/).length<=8)for(const [re,b] of BRANDS)if(re.test(n)&&(b!=='Be'&&b!=='Grab'&&b!=='Shopee'||n.length<=24))return b;
   let t=String(d).replace(/\.?\s*CT\s+tu\s+\d[\s\S]*$/i,'').replace(/\bMBVCB\b|[A-Za-z]*\d{5,}[A-Za-z0-9]*/gi,' ').replace(/(\S)\s+(?:chuyen tien|chuyển tiền|chuyen khoan|chuyển khoản|ck)\s*\.?\s*$/i,'$1').replace(/^\s*(?:ctcp|c[oô]ng ty|cty|cong ty)\s+(?:(?:tnhh|cp|cổ phần|co phan|mtv|một thành viên)\s+)*/i,'').replace(/\s+/g,' ').replace(/^[\s,.;:|*–-]+|[\s,.;:|*–-]+$/g,'');
   if(!t)return String(d).slice(0,36);
   if(!/\p{Ll}/u.test(t))t=t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
   if(t.length>36){t=t.slice(0,36);const i=t.lastIndexOf(' ');t=(i>18?t.slice(0,i):t)+'…'}
   return t.charAt(0).toUpperCase()+t.slice(1)}
-/* ghi chú lưu vào sổ: chỉ nguồn tin, ví dụ “Tự ghi · VPBank” */
-const src=app=>!app?'Tự ghi':('Tự ghi · '+String(app).replace(/^MyVIB$/i,'VIB').replace(/\s+(?:neo|digibank|digi|mobile|plus|ipay|by vib)$/i,'')).slice(0,30);
+/* Mô tả lưu vào sổ theo một nguyên tắc: chỉ trả lời “ở đâu” hoặc “cho ai, việc gì”, tối đa 4 từ và 24 ký tự.
+   1. Hãng quen → đúng tên hãng.  2. Chuyển tiền có người nhận → tên người nhận.
+   3. Còn lại: bỏ chữ thủ tục (thanh toán, giao dịch, công ty…), mã số, ngày giờ, tên thành phố ở cuối, tên của chính bạn.
+   4. Không còn gì → “Chuyển tiền”, “Nhận tiền” hoặc tên danh mục. */
+const MORE=[[/highlands/,'Highlands'],[/starbucks/,'Starbucks'],[/phuc long/,'Phúc Long'],[/the coffee house/,'The Coffee House'],[/katinat/,'Katinat'],[/\bkfc\b/,'KFC'],[/lotteria/,'Lotteria'],[/jollibee/,'Jollibee'],[/mcdonald/,"McDonald's"],
+  [/circle\s?k\b/,'Circle K'],[/family\s?mart/,'FamilyMart'],[/gs\s?25/,'GS25'],[/7[\s-]?eleven/,'7-Eleven'],[/mini\s?stop/,'Ministop'],[/win\s?mart|vinmart/,'WinMart'],[/bach hoa xanh/,'Bách Hoá Xanh'],[/co\.?\s?op\s?(?:mart|food|xtra)/,'Co.op'],[/lotte\s?mart/,'Lotte Mart'],[/\baeon\b/,'Aeon'],[/mega market/,'Mega Market'],
+  [/long chau/,'Long Châu'],[/pharmacity/,'Pharmacity'],[/an khang/,'An Khang'],[/con cung/,'Con Cưng'],[/\btiki\b/,'Tiki'],[/petrolimex/,'Petrolimex'],[/pv\s?oil/,'PVOIL'],[/\bvetc\b/,'VETC'],[/\bepass\b/,'ePass'],[/vinasun/,'Vinasun'],[/mai linh/,'Mai Linh'],
+  [/\bcgv\b/,'CGV'],[/galaxy cinema/,'Galaxy Cinema'],[/netflix/,'Netflix'],[/spotify/,'Spotify'],[/youtube/,'YouTube'],[/icloud|apple\.com|apple services/,'Apple'],[/\bevn/,'EVN']];
+const PHR=['thanh toan','giao dich','chuyen tien','chuyen khoan','noi dung','the tin dung','ma qr','vnpay qr','qr code','qr pay','vietqr','chuyen nhanh','napas 247','so tien','don hang','cua hang','chi nhanh','cong ty','trach nhiem huu han','co phan','mot thanh vien','tai khoan','ngan hang'].map(x=>x.split(' ')).sort((a,b)=>b.length-a.length);
+const DROP=/^(?:ck|qr|nd|gd|ft|ibft|napas|vietqr|pos|ecom|online|payment|purchase|ref|trace|ctcp|cty|tnhh|mtv|jsc|ltd|payoo|onepay|vnpay|momo|zalopay|luc|ngay|vnd)$/;
+const LEAD=/^(?:tai|qua|tu|den|toi|cho|so|cp|dv|tm|tmdv|ve|va|cua|voi|o|to|at|ch|cn|[&+,|:-]+)$/,TAIL=/^(?:tai|qua|tu|den|toi|cho|va|cua|voi|so|[&+,|:-]+)$/;
+const CITY=[['ho','chi','minh'],['viet','nam'],['ha','noi'],['tp','hcm'],['sai','gon']];
+const titled=t=>/\p{Ll}/u.test(t)?t:t.split(' ').map(w=>/[AEIOUY]/.test(nz(w).toUpperCase())?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
+function brief(d,flow,cat){
+  d=String(d||'').normalize('NFC').replace(/\s+/g,' ').trim();
+  const n=nz(d).trim(),own=nz((cfg().me||{}).name||'').replace(/\s+/g,' ').trim();
+  if(/di chuyen xanh va thong minh/.test(n))return 'Green SM';
+  if(n.split(' ').length<=12)for(const [re,b] of [...BRANDS,...MORE])if(re.test(n))return b;
+  const moved=/chuyen (?:tien|khoan)|\bck\b/.test(n);
+  const cut=(W,max)=>{   // W: các từ gốc → tối đa max từ, 24 ký tự
+    const o=[];let k=0;for(const w of W){const real=/[\p{L}\d]/u.test(w);if(real&&k>=max||(o.join(' ')+' '+w).trim().length>24&&o.length)break;o.push(w);if(real)k++}
+    while(o.length&&TAIL.test(nz(o[o.length-1])))o.pop();return o.join(' ')};
+  /* người nhận: tên viết hoa đứng sau “đến, tới, cho, người nhận” */
+  if(flow!=='in'&&moved){const m=/(?:^|\s)(?:đến|tới|cho|den|toi|DEN|TOI|CHO|[Nn]gười nhận|[Nn]guoi nhan)\s*:?\s+((?:\p{Lu}+\s?){2,5})(?=$|[\s.,;:|-])/u.exec(d);
+    if(m&&!(own&&nz(m[1]).trim()===own))return titled(cut(m[1].trim().split(' ').filter(w=>!/\d/.test(w)),4))}
+  let W=d.replace(/[*_/|;:()\[\]"]+/g,' ').replace(/[.,]+(?=\s|$)/g,' ').replace(/(^|\s)[.,]+/g,' ').split(/\s+/).filter(Boolean);
+  const N=()=>W.map(w=>nz(w));
+  const strike=P=>{for(let i=0;i+P.length<=W.length;){const M=N();if(P.every((x,k)=>M[i+k]===x))W.splice(i,P.length);else i++}};
+  if(own)strike(own.split(' '));
+  PHR.forEach(strike);
+  const firm=/(?:^|\s)(?:ctcp|cty|cong ty|tnhh|mtv)(?:\s|$)/.test(n);if(firm)[['thuong','mai'],['dich','vu'],['san','xuat'],['dau','tu'],['xuat','nhap','khau'],['tm'],['dv'],['tmdv'],['sx'],['cp'],['mot','thanh','vien']].forEach(P=>{if(W.length>P.length+1)strike(P)});
+  W=W.filter(w=>!DROP.test(nz(w))&&!/\d.*\d.*\d.*\d/.test(w)&&!/^\d{1,2}[h:]\d{2}|^\d{1,2}[-.]\d{1,2}(?:[-.]\d{2,4})?$/.test(w)&&!(/\d.*\d.*\d/.test(w)&&/\p{L}/u.test(w)));
+  while(W.length&&LEAD.test(nz(W[0])))W.shift();
+  for(let go=true;go&&W.length;){go=false;const M=N();
+    if(W.length>1&&/^(?:vn|vnm|hcm|tphcm|tp\.?hcm|hcmc|hn|sg|hanoi|q\.?\d+)$/.test(M[M.length-1])){W.pop();go=true;continue}
+    for(const c of CITY)if(W.length>=c.length+2&&c.every((x,k)=>M[M.length-c.length+k]===x)){W.splice(-c.length);go=true;break}}
+  const t=titled(cut(W,4));
+  if(t.length>1&&/\p{L}/u.test(t))return t.charAt(0).toUpperCase()+t.slice(1);
+  return moved?(flow==='in'?'Nhận tiền':'Chuyển tiền'):cat&&cat!=='Khác'?cat:flow==='in'?'Nhận tiền':'Chi tiêu'}
+/* ghi chú lưu vào sổ: “Tự ghi - VP”, “Tự ghi - Max” */
+const SHORT=[[/^max\b/,'Max'],[/^vp\s?bank|^vp$/,'VP'],[/^my\s?vib|^vib/,'VIB'],[/^mb\b/,'MB'],[/^vcb|^vietcombank/,'VCB'],[/^techcombank/,'TCB'],[/^acb/,'ACB'],[/^vietinbank/,'VietinBank'],[/^(?:bidv|smartbanking)/,'BIDV'],[/^tpbank/,'TPBank'],[/^agribank/,'Agribank'],[/^sacombank/,'Sacombank']];
+const src=app=>{const a=String(app||'').trim(),m=SHORT.find(([re])=>re.test(nz(a)));return !a?'Tự ghi':('Tự ghi - '+(m?m[1]:a.replace(/\s+(?:neo|digibank|digi|mobile|plus|ipay|pay|one)$/i,''))).slice(0,26)};
 /* → null nếu không phải tin giao dịch · {it, why:[lý do cần xem lại], key} */
 /* ô chữ trong phím tắt không xuống dòng được thì App, Tiêu đề, Nội dung dính liền một dòng: tách lại theo tên app */
 const APPS=/^\s*(techcombank|acb one|agribank plus|cake bank|eximbank edigi|mb ?bank|hdbank|lpbank plus|msb digibank|open banking|sacombank pay|shb saha|vcb digibank|vpbank neo|vietinbank ipay|tpbank mobile|timo|(?:bidv )?smartbanking|seamobile|scb mobile|momo|myvib|max(?: by vib)?|shopeepay|viettel money|vnpt money|vnpay|zalopay)\s*/i;
@@ -158,7 +199,7 @@ function parse(raw,at){
   if(card&&flow==='in')why.push('Hoàn tiền hay trả thẻ?');
   const m=mine(n,desc,flow,account,tm&&tm[1]);if(m&&!self){self=true;why.push('Có thể là tự chuyển')}
   /* cách bạn đã sửa trước đây thắng mọi danh mục đoán sẵn; ca = bản app tự điền, để biết khi nào bạn sửa */
-  let d=brief(desc);const k=flow+'|'+nz(d),L=(cfg().learn||{})[k];if(L){d=L[0];category=L[1]}
+  let d=brief(desc,flow,category);const k=flow+'|'+nz(longer(desc)),L=(cfg().learn||{})[k];if(L){d=L[0];category=L[1]}
   return {it:{amount:am[0].v,flow,desc:d,category,account,date,ca:[k,d,category],fp:[prints(raw)]},why,key,app,self,other:m?m.other:''}}
 /* bạn sửa mô tả hoặc danh mục của khoản tự ghi → nhớ cho lần sau. Trả về mô tả vừa nhớ */
 function learn(){
@@ -287,7 +328,7 @@ window.capSeen=()=>{fresh=[];render()};
 window.capUndo=function(){
   const T=fresh.map(id=>(db.transactions||[]).find(t=>t.id===id)).filter(Boolean);
   db.transactions=(db.transactions||[]).filter(t=>!T.includes(t));
-  db._capPend=[...pend(),...T.map(t=>{const x=t.flow==='xfer';return {id:t.id+'-0',raw:'',at:t.id,h:0,app:String(t.note||'').replace(/^Tự ghi(?: · )?/,''),
+  db._capPend=[...pend(),...T.map(t=>{const x=t.flow==='xfer';return {id:t.id+'-0',raw:'',at:t.id,h:0,app:String(t.note||'').replace(/^Tự ghi(?: [·-] )?/,''),
     it:{amount:t.amount,desc:t.desc,category:x?'Khác':t.category,flow:t.flow,date:t.date,account:x?t.from:t.account,...(x?{other:t.to}:{}),...(t.ca?{ca:t.ca}:{}),...(t.fp?{fp:t.fp}:{})},key:'',why:['Bạn vừa hoàn tác'],dir:x?'out':t.flow}})];
   fresh=[];save();try{renderAll()}catch(e){}render();toast('Đã đưa '+T.length+' khoản về Chờ xem lại')};
 function render(){
@@ -367,25 +408,29 @@ window.capMeSave=function(){
 window.capLearned=function(){
   const L=Object.entries(cfg().learn||{}).reverse();
   sheet('Cách ghi đã nhớ','<div class="cap-p">Khi bạn sửa mô tả hoặc danh mục của một khoản tự ghi, lần sau cùng nơi đó app ghi đúng như vậy.</div>'+(L.length?L.map(([k,v],i)=>'<div class="cap-i" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(v[0])+'</div><div class="cap-s">'+esc(v[1])+'</div></div><button type="button" class="btn" style="min-height:44px;font-size:15px;flex:none;width:auto;padding:0 16px" onclick="capForget('+i+')">Quên</button></div>').join(''):'<div class="cap-p">Chưa có gì.</div>'))};
-/* Khoản ghi bằng bản đầu còn mô tả dài và ghi chú “Tự ghi từ thông báo …”: tính cách ghi ngắn gọn.
-   Khoản đã bị sửa ghi chú thì nhận ra bằng thời điểm ghi, và chỉ rút gọn mô tả. Số tiền, ngày, tài khoản không đổi. */
-const NEWFMT=Date.UTC(2026,11,24,12,44);
+/* Các khoản đã tự ghi theo cách cũ: tính mô tả ngắn và ghi chú mới. Khoản bạn đã tự sửa mô tả thì giữ nguyên mô tả.
+   Số tiền, ngày, tài khoản không đổi. */
 function oldOnes(){
+  const L=cfg().learn||{};
   return (db.transactions||[]).filter(t=>t.src==='cap').map(t=>{
-    const was=/^Tự ghi từ thông báo\s*([\s\S]*)$/.exec(t.note||'');
-    if(!was)return {t,n:t.flow==='xfer'||t.ca||+t.id>=NEWFMT?t:{desc:brief(t.desc||''),category:t.category,note:t.note}};
-    const rest=was[1],m=APPS.exec(rest),app=m?m[1]:rest.length<=24?rest:'';
-    if(t.flow==='xfer')return {t,n:{desc:xferDesc(t.to),category:t.category,note:src(app)}};
+    const first=/^Tự ghi từ thông báo\s*([\s\S]*)$/.exec(t.note||''),dot=/^Tự ghi · (.+)$/.exec(t.note||'');
+    const rest=first?first[1]:dot?dot[1]:'',m=APPS.exec(rest),app=first?(m?m[1]:rest.length<=24?rest:''):rest;
+    const note=first||dot?src(app):t.note;
+    if(t.flow==='xfer')return {t,n:{desc:first?xferDesc(t.to):t.desc,category:t.category,note}};
     let desc=t.desc||'',category=t.category;
-    /* mô tả lỡ chứa cả tin ngân hàng thì đọc lại từ đầu */
-    if(desc.length>40&&amounts(desc).length){try{const p=parse((app||'Ngân hàng')+'\n'+desc,+t.id);if(p&&p.it.amount===t.amount)desc=p.it.desc}catch(e){}}
-    if(t.flow==='out')category=shopCat(desc,desc)||shopCat(t.desc||'',desc)||category;
-    return {t,n:{desc:brief(desc),category,note:src(app)}}}).filter(({t,n})=>['desc','category','note'].some(k=>(t[k]||'')!==(n[k]||'')))}
+    const yours=t.ca?!!L[t.ca[0]]||desc!==t.ca[1]:!first&&/[^\x00-\x7f]/.test(desc);
+    if(yours)return {t,n:{desc,category,note}};
+    if(first){
+      /* mô tả lỡ chứa cả tin ngân hàng thì đọc lại từ đầu */
+      if(desc.length>40&&amounts(desc).length){try{const p=parse((app||'Ngân hàng')+'\n'+desc,+t.id);if(p&&p.it.amount===t.amount)desc=p.it.desc}catch(e){}}
+      if(t.flow==='out')category=shopCat(desc,desc)||shopCat(t.desc||'',desc)||category}
+    desc=brief(desc.replace(/…$/,''),t.flow,category);
+    return {t,n:{desc,category,note,...(t.ca?{ca:[t.ca[0],desc,category]}:{})}}}).filter(({t,n})=>['desc','category','note'].some(k=>(t[k]||'')!==(n[k]||'')))}
 const redraw=()=>{save();try{renderAll()}catch(e){}render()};
 window.capFix=function(){
   const L=oldOnes();if(!L.length)return;
-  const was=L.map(({t})=>({id:t.id,desc:t.desc,category:t.category,note:t.note}));
-  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),fixed:1,was};redraw();
+  const was=L.map(({t})=>({id:t.id,desc:t.desc,category:t.category,note:t.note,...(t.ca?{ca:t.ca}:{})}));
+  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),fixed:2,was};redraw();
   if(document.querySelector('.modal-overlay.open:not(#cap-modal)'))toastUndo('Đã chỉnh '+L.length+' khoản tự ghi',capFixUndo);else capFixed()};
 window.capFixed=function(){
   const L=(cfg().was||[]).map(w=>({w,t:(db.transactions||[]).find(x=>x.id===w.id)})).filter(x=>x.t);
@@ -395,7 +440,7 @@ window.capFixUndo=function(){
   (cfg().was||[]).forEach(w=>{const t=(db.transactions||[]).find(x=>x.id===w.id);if(t)Object.assign(t,w)});
   const {was,...c}=cfg();db._cap=c;redraw();capClose();toast('Đã trả lại nội dung cũ')};
 /* chỉnh một lần, sau khi đồng bộ xong để sửa đúng bản mới nhất */
-const fixOnce=()=>{if(window._origSave&&!cfg().fixed)capFix()};
+const fixOnce=()=>{if(window._origSave&&(cfg().fixed||0)<2)capFix()};
 window.capForget=function(i){const L={...(cfg().learn||{})},k=Object.keys(L).reverse()[i];delete L[k];db._cap={...cfg(),learn:L};save();capLearned()};
 /* đủ thông tin và không nghi trùng → ghi một lượt được */
 const ready=p=>!!p.it.account&&!p.pair&&!p.why.some(w=>/^(?:Có thể đã ghi|Có nhiều số tiền|Có thể là (?:ngoại tệ|tin quảng cáo)|Chưa rõ thu|Hoàn tiền hay)/.test(w))&&(p.it.flow!=='xfer'||p.it.other&&p.it.other!==p.it.account);
@@ -445,7 +490,7 @@ window.capPair=function(id){
 /* sửa hoặc xoá một khoản từ bảng “Vừa ghi” xong thì bảng cập nhật theo */
 const cm=window.closeModal;if(cm)window.closeModal=function(){const r=cm.apply(this,arguments);const g=learn();if(g)save();if(g||fresh.length)setTimeout(()=>{render();if(g)toast('Đã nhớ cho lần sau: '+g)},50);return r};
 
-window.mnCapture={shopCat,parse,take,drain,render,tick:()=>tick()};
+window.mnCapture={shopCat,brief,src,parse,take,drain,render,tick:()=>tick()};
 const tick=()=>{if(document.visibilityState==='visible'){fixOnce();drain()}};
 document.addEventListener('visibilitychange',()=>setTimeout(tick,800));
 window.addEventListener('online',()=>setTimeout(tick,1500));
