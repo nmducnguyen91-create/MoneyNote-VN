@@ -345,8 +345,8 @@ function modal(){
 const sheet=(title,html,b)=>{const o=modal();o.innerHTML='<div class="modal"><div class="modal-title">'+title+'</div>'+html+'<div class="btn-row">'+btn('Đóng','capClose()')+(b||'')+'</div></div>';o.classList.add('open')};
 const clock=at=>new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 window.capLog=function(){
-  const K={saved:'Đã ghi',pending:'Chờ xem lại',skip:'Bỏ qua',dup:'Trùng, không ghi'},L=logs();
-  sheet('Nhật ký tin','<div class="cap-p">20 tin gần nhất, chỉ lưu trên máy này. Tin có mã OTP bị chặn trước khi vào app nên không có ở đây.</div>'+(L.length?L.map((x,i)=>'<div class="cap-i"><div class="cap-h"><span class="cap-k '+x.r+'">'+K[x.r]+'</span><span class="cap-s">'+clock(x.at)+'</span></div><div class="cap-s">'+esc(x.why||'')+'</div><details><summary>Tin gốc</summary><div>'+esc(x.t)+'</div></details>'+(x.r==='dup'?btn('Vẫn ghi khoản này','capForce('+i+')'):'')+'</div>').join(''):'<div class="cap-p">Chưa có tin nào.</div>'))};
+  const K={saved:'Đã ghi',pending:'Chờ xem lại',skip:'Bỏ qua',dup:'Bỏ qua'},L=logs();
+  sheet('Nhật ký tin','<div class="cap-p">20 tin gần nhất, chỉ lưu trên máy này. Tin có mã OTP bị chặn trước khi vào app nên không có ở đây.</div>'+(L.length?L.map((x,i)=>'<div class="cap-i"><div class="cap-h"><span class="cap-k '+x.r+'">'+K[x.r]+'</span><span class="cap-s">'+clock(x.at)+'</span></div><div class="cap-s">'+esc(x.why||'')+'</div><details><summary>Tin gốc</summary><div>'+esc(x.t)+'</div>'+(x.r==='dup'?btn('Vẫn ghi khoản này','capForce('+i+')'):'')+'</details></div>').join(''):'<div class="cap-p">Chưa có tin nào.</div>'))};
 /* tin bị coi là trùng nhưng thật ra là khoản khác → đưa vào Chờ xem lại */
 window.capForce=function(i){
   const L=logs(),x=L[i];if(!x||x.r!=='dup')return;const p=parse(x.t,x.at);if(!p)return;
