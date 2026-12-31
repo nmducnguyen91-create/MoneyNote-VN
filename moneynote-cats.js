@@ -2,12 +2,29 @@
    Dùng chung cho bản điện thoại và máy tính. Khoản đã ghi trước đây giữ nguyên nhóm cũ. */
 (function(){
 const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
-const OUT=[['Con cái','users'],['Nhà cửa','tool'],['Phí ngân hàng','bank'],['Thuế, giấy tờ','file'],['Công việc online','mon']],
+const OUT=[['Con cái','users'],['Nhà cửa','tool'],['Phí ngân hàng','bank'],['Thuế, giấy tờ','file'],['Việc online','mon']],
       IN=[['Kinh doanh online','cart'],['Hoàn tiền','undo']];
 [[DOMAIN_CATS.personal.out,OUT],[DOMAIN_CATS.personal.in,IN]].forEach(([arr,L])=>L.forEach(([name,ic])=>{
   CAT_ICONS[name]=I[ic]||I.clip;
   if(arr.some(x=>x[0]===name))return;
   const k=arr.findIndex(x=>x[0]==='Khác');arr.splice(k<0?arr.length:k,0,[name,CAT_ICONS[name]])}));
+/* tên nhóm rút gọn còn 2–3 từ. Đổi tên ở mọi nơi đang lưu tên nhóm (giao dịch, ngân sách, định kỳ, hoàn tiền thẻ, thói quen đã học);
+   chạy lại mỗi lần vẽ màn hình vì máy khác hoặc bản sao lưu cũ có thể còn đưa tên cũ về */
+const REN=new Map([['Thu nhập online','Tăng ca'],['Chăm sóc cá nhân', 'Bản thân'],['Biếu tặng / Từ thiện', 'Quà, từ thiện'],['Công việc online', 'Việc online'],['Thu nhập tăng ca', 'Tăng ca'],['Lợi nhuận đầu tư', 'Lãi đầu tư'],['Được tặng / cho', 'Được tặng'],['Bán đồ / thanh lý', 'Bán đồ']]);
+function rename(o){
+  let c=0;
+  if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==='string'){if(REN.has(v)){o[i]=REN.get(v);c++}}else if(v&&typeof v==='object')c+=rename(v)}return c}
+  for(const k of Object.keys(o)){let v=o[k];
+    if(typeof v==='string'){if(REN.has(v)){o[k]=v=REN.get(v);c++}}else if(v&&typeof v==='object')c+=rename(v);
+    if(REN.has(k)){const n=REN.get(k);o[n]=typeof v==='number'&&typeof o[n]==='number'?o[n]+v:n in o?o[n]:v;delete o[k];c++}}
+  return c}
+let dirty=false;
+const renameAll=window.mnRenameCats=()=>{try{if(db&&rename(db))dirty=true;
+  /* chỉ lưu khi đã đồng bộ xong, để không đẩy dữ liệu cũ của máy này lên */
+  if(dirty&&window._origSave){dirty=false;save()}}catch(e){console.warn('rename',e)}};
+const ra=window.renderAll;if(typeof ra==='function')window.renderAll=function(){renameAll();return ra.apply(this,arguments)};
+setTimeout(()=>{const had=dirty;renameAll();if(dirty&&!had)try{renderAll()}catch(e){}},0);
+let tries=0;(function wait(){if(window._origSave){renameAll();return}if(++tries<60)setTimeout(wait,1000)})();
 window.mnNewCats=new Set([...OUT,...IN].map(x=>x[0]));
 
 /* mô tả → nhóm mới. Chỉ những cụm chắc nghĩa; không chắc thì trả về '' */
@@ -17,7 +34,7 @@ const R={out:[
   B('(?<!bim )bim(?! bim)|ta (?:giay|quan|dan|bim)|mua ta|sua (?:bot|cho (?:be|con))|do choi|(?:quan ao|do|giay|dep) (?:cho )?(?:be|con|tre em|so sinh)|con cung|bibo\\s?mart|kids\\s?plaza','Con cái'),
   B('(?:tien|doi|binh|mua) gas|(?:tien|phi|gom|do) rac|phi ve sinh|(?:phi|tien) (?:quan ly )?chung cu|phi (?:quan ly|dich vu chung cu|dv chung cu)|pql|giup viec|(?:ve sinh|sua|bom ga) may lanh|sua (?:nha|ong nuoc|dien nuoc|mai)|chong dot|chong tham|giat (?:ui|say|la|do)','Nhà cửa'),
   B('khac dau|cong chung|chung thuc|sao y|truoc ba|(?:nop|dong|tien) thue(?! (?:nha|phong|tro|xe|mat bang|van phong|kho|may|do))|thue (?:tncn|dat|mon bai|gtgt)|an phi|le phi','Thuế, giấy tờ'),
-  B('quang cao (?:facebook|fb|google|gg|tik\\s?tok|zalo|shopee)|(?:chay|tien) (?:ads?|quang cao)|(?:facebook|facebk|meta|google|tik\\s?tok)(?![a-z]).*(?<![a-z])ads?|facebk|ten mien|hosting|domain|chatgpt|openai|claude|anthropic|canva|capcut|google workspace|(?:tien|phi|mua) phan mem','Công việc online')],
+  B('quang cao (?:facebook|fb|google|gg|tik\\s?tok|zalo|shopee)|(?:chay|tien) (?:ads?|quang cao)|(?:facebook|facebk|meta|google|tik\\s?tok)(?![a-z]).*(?<![a-z])ads?|facebk|ten mien|hosting|domain|chatgpt|openai|claude|anthropic|canva|capcut|google workspace|(?:tien|phi|mua) phan mem','Việc online')],
  in:[
   B('hoan tien|hoan tra|refund|cash\\s?back','Hoàn tiền'),
   B('ban hang(?: online)?|kinh doanh online|tien hang|tien don hang|doanh thu (?:shopee|tik\\s?tok|online)|affiliate|tiep thi lien ket|adsense|ban (?:ebook|khoa hoc|tai lieu)','Kinh doanh online')]};
