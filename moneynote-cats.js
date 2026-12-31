@@ -10,7 +10,7 @@ const OUT=[['Con cái','users'],['Nhà cửa','tool'],['Phí ngân hàng','bank'
   const k=arr.findIndex(x=>x[0]==='Khác');arr.splice(k<0?arr.length:k,0,[name,CAT_ICONS[name]])}));
 /* tên nhóm rút gọn còn 2–3 từ. Đổi tên ở mọi nơi đang lưu tên nhóm (giao dịch, ngân sách, định kỳ, hoàn tiền thẻ, thói quen đã học);
    chạy lại mỗi lần vẽ màn hình vì máy khác hoặc bản sao lưu cũ có thể còn đưa tên cũ về */
-const REN=new Map([['Thu nhập online','Tăng ca'],['Chăm sóc cá nhân', 'Bản thân'],['Biếu tặng / Từ thiện', 'Quà, từ thiện'],['Công việc online', 'Việc online'],['Thu nhập tăng ca', 'Tăng ca'],['Lợi nhuận đầu tư', 'Lãi đầu tư'],['Được tặng / cho', 'Được tặng'],['Bán đồ / thanh lý', 'Bán đồ']]);
+const REN=new Map([['Thu nhập online','Tăng ca'],['Chăm sóc cá nhân', 'Làm đẹp'],['Biếu tặng / Từ thiện', 'Quà, từ thiện'],['Công việc online', 'Việc online'],['Thu nhập tăng ca', 'Tăng ca'],['Lợi nhuận đầu tư', 'Lãi đầu tư'],['Được tặng / cho', 'Được tặng'],['Bán đồ / thanh lý', 'Bán đồ']]);
 function rename(o){
   let c=0;
   if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==='string'){if(REN.has(v)){o[i]=REN.get(v);c++}}else if(v&&typeof v==='object')c+=rename(v)}return c}
