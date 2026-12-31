@@ -12,6 +12,8 @@
 const PROJ='projects/fintrack-vn/databases/(default)/documents/';
 const base=()=>window.__capBase||'https://firestore.googleapis.com/v1/';
 const DAY=864e5;
+/* bản máy tính chỉ chỉnh mô tả các khoản đã ghi; việc nhận tin do điện thoại làm */
+const DESK=!!window.mnCapDesk;
 const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayN=s=>new Date(s+'T00:00:00').getTime();
@@ -359,6 +361,7 @@ async function api(path,opt){
   return r.json()}
 const box=t=>PROJ+'inbox/'+t;
 async function drain(){
+  if(DESK)return;
   const tok=cfg().tok;if(busy||!cfg().on||!tok||!window._origSave||navigator.onLine===false)return;
   busy=true;const c={saved:0,pending:0,skip:0};
   try{
@@ -416,7 +419,7 @@ window.capUndo=function(){
     it:{amount:t.amount,desc:t.desc,category:x?'Khác':t.category,flow:t.flow,date:t.date,account:x?t.from:t.account,...(x?{other:t.to}:{}),...(t.ca?{ca:t.ca}:{}),...(t.fp?{fp:t.fp}:{})},key:'',why:['Bạn vừa hoàn tác'],dir:x?'out':t.flow}})];
   fresh=[];save();try{renderAll()}catch(e){}render();toast('Đã đưa '+T.length+' khoản về Chờ xem lại')};
 function render(){
-  learn();
+  learn();if(DESK)return;
   renderFresh();
   let bn=document.getElementById('cap-banner');const n=pend().length;
   if(!n||document.getElementById('cap-fresh')){if(bn)bn.remove()}
@@ -502,8 +505,12 @@ function oldOnes(){
     const first=/^Tự ghi từ thông báo\s*([\s\S]*)$/.exec(t.note||''),dot=/^Tự ghi · (.+)$/.exec(t.note||'');
     const rest=first?first[1]:dot?dot[1]:'',m=APPS.exec(rest),app=first?(m?m[1]:rest.length<=24?rest:''):rest;
     const note=first||dot?src(app):t.note;
-    if(t.flow==='xfer')return {t,n:{desc:first?xferDesc(t.to):t.desc,category:t.category,note}};
+    if(t.flow==='xfer')return {t,n:{desc:first||plain(nz(t.desc||'').trim())?xferDesc(t.to):t.desc,category:t.category,note}};
     let desc=t.desc||'',category=t.category;
+    /* câu chữ của ngân hàng còn nguyên trong mô tả thì là app ghi, dù bạn đã đổi danh mục của khoản đó */
+    const bank=plain(nz(desc).trim());if(bank&&bank!==desc)return {t,n:{desc:brief(desc,t.flow,category),category,note,...(t.ca?{ca:[t.ca[0],brief(desc,t.flow,category),category]}:{})}};
+    const raw=t.ca?t.ca[0].slice(t.flow.length+1):nz((W[t.id]||{}).desc||''),made=raw&&desc.length>24&&nz(desc.replace(/…$/,'')).split(/\s+/).every(w=>raw.includes(w));
+    if(made){const d=brief(desc.replace(/…$/,''),t.flow,category);return {t,n:{desc:d,category,note,...(t.ca?{ca:[t.ca[0],d,category]}:{})}}}
     const yours=t.ca?!!L[t.ca[0]]||desc!==t.ca[1]:!first&&/[^\x00-\x7f]/.test(desc);
     /* lần rút gọn trước có thể đã cắt mất chữ đầu: xem lại nội dung gốc còn giữ trong khoá */
     const from=t.ca?t.ca[0].slice(t.flow.length+1):nz((W[t.id]||{}).desc||desc).trim(),hit=plain(from)||shopOf(from)||lifeOf(from,t.flow)||t.flow==='in'&&refund(from),pl=hit&&!(lifeOf(from,t.flow)||[])[3]&&brief(from,t.flow,category);
@@ -520,7 +527,9 @@ const redraw=()=>{save();try{renderAll()}catch(e){}render()};
 window.capFix=function(){
   const L=oldOnes();if(!L.length)return;
   const was=L.map(({t})=>({id:t.id,desc:t.desc,category:t.category,note:t.note,...(t.ca?{ca:t.ca}:{})}));
-  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),fixed:4,was};redraw();
+  /* lần sau gặp lại cùng nơi thì dùng mô tả gọn, vẫn giữ danh mục bạn đã chọn */
+  const M={...(cfg().learn||{})};L.forEach(({t,n})=>{const k=t.ca&&t.ca[0];if(k&&M[k]&&M[k][0]===t.desc)M[k]=[n.desc,M[k][1]]});
+  L.forEach(({t,n})=>Object.assign(t,n));db._cap={...cfg(),learn:M,fixed:5,was};redraw();
   if(document.querySelector('.modal-overlay.open:not(#cap-modal)'))toastUndo('Đã chỉnh '+L.length+' khoản tự ghi',capFixUndo);else capFixed()};
 window.capFixed=function(){
   const L=(cfg().was||[]).map(w=>({w,t:(db.transactions||[]).find(x=>x.id===w.id)})).filter(x=>x.t);
@@ -530,7 +539,7 @@ window.capFixUndo=function(){
   (cfg().was||[]).forEach(w=>{const t=(db.transactions||[]).find(x=>x.id===w.id);if(t)Object.assign(t,w)});
   const {was,...c}=cfg();db._cap=c;redraw();capClose();toast('Đã trả lại nội dung cũ')};
 /* chỉnh một lần, sau khi đồng bộ xong để sửa đúng bản mới nhất */
-const fixOnce=()=>{if(window._origSave&&(cfg().fixed||0)<4)capFix()};
+const fixOnce=()=>{if(window._origSave&&(cfg().fixed||0)<5)capFix()};
 window.capForget=function(i){const L={...(cfg().learn||{})},k=Object.keys(L).reverse()[i];delete L[k];db._cap={...cfg(),learn:L};save();capLearned()};
 /* đủ thông tin và không nghi trùng → ghi một lượt được */
 const ready=p=>!!p.it.account&&!p.pair&&!p.why.some(w=>/^(?:Có thể đã ghi|Có nhiều số tiền|Có thể là (?:ngoại tệ|tin quảng cáo)|Chưa rõ thu|Hoàn tiền hay)/.test(w))&&(p.it.flow!=='xfer'||p.it.other&&p.it.other!==p.it.account);
