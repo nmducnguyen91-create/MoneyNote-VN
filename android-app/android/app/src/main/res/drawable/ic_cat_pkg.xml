@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng "pkg" lấy từ bộ icon SVG của app (moneynote.html, _ip) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M 21,16 L 21,8 a 2,2 0 0,0 -1,-1.73 l -7,-4 a 2,2 0 0,0 -2,0 l -7,4 A 2,2 0 0,0 3,8 l 0,8 a 2,2 0 0,0 1,1.73 l 7,4 a 2,2 0 0,0 2,0 l 7,-4 A 2,2 0 0,0 21,16 z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M 3.27,6.96 L 12,12.01 L 20.73,6.96" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M 12,22.08 L 12,12" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon danh mục được chọn theo tên lúc chạy (getIdentifier) nên giữ lại khi thu gọn tài nguyên -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_cat_*" />

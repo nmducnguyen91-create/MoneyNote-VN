@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget nhập nhanh: chọn loại, danh mục, ví, gõ số tiền rồi Lưu ngay trên màn hình chính -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kp_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/kp_bg" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/kp_tabs" android:orientation="horizontal" android:padding="3dp">
+        <TextView android:id="@+id/t_out" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:gravity="center" android:text="Khoản chi" android:textColor="#FF14213A" android:textSize="14sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/t_in" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:gravity="center" android:text="Khoản thu" android:textColor="#FF14213A" android:textSize="14sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/t_debt" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:gravity="center" android:text="Vay/Nợ" android:textColor="#FF14213A" android:textSize="14sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/c0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ci0" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
+            <TextView android:id="@+id/cl0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/c1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ci1" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
+            <TextView android:id="@+id/cl1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/c2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ci2" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
+            <TextView android:id="@+id/cl2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/c3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ci3" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="Danh mục"/>
+            <TextView android:id="@+id/cl3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/c_more" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/c_more_ic" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/kp_cat" android:padding="11dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_arrow" android:tint="#FF6B7A90" android:contentDescription="Xem thêm"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center" android:maxLines="1" android:text="Xem thêm" android:textColor="#FF14213A" android:textSize="12sp"/>
+        </LinearLayout>
+    </LinearLayout>
+    <!-- Tài khoản / thẻ: hiện tất cả dạng nút, chạm để chọn -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/acc0" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:layout_marginStart="0dp" android:background="@drawable/kp_acc_off" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+            <ImageView android:id="@+id/acci0" android:layout_width="15dp" android:layout_height="15dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
+            <TextView android:id="@+id/accl0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/acc1" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/kp_acc_off" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+            <ImageView android:id="@+id/acci1" android:layout_width="15dp" android:layout_height="15dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
+            <TextView android:id="@+id/accl1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/acc2" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/kp_acc_off" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+            <ImageView android:id="@+id/acci2" android:layout_width="15dp" android:layout_height="15dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
+            <TextView android:id="@+id/accl2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/acc3" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/kp_acc_off" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+            <ImageView android:id="@+id/acci3" android:layout_width="15dp" android:layout_height="15dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
+            <TextView android:id="@+id/accl3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/acc4" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/kp_acc_off" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+            <ImageView android:id="@+id/acci4" android:layout_width="15dp" android:layout_height="15dp" android:scaleType="fitCenter" android:src="@drawable/ic_cat_wallet" android:contentDescription="Tài khoản"/>
+            <TextView android:id="@+id/accl4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FF14213A" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+    </LinearLayout>
+    <!-- Biểu thức / trạng thái (trái) + số tiền (phải) trên cùng một dòng -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="2dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp" android:paddingEnd="4dp">
+        <TextView android:id="@+id/k_expr" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="start" android:maxLines="2" android:textColor="#FF6B7A90" android:textSize="12sp"/>
+        <TextView android:id="@+id/k_amt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:text="0" android:textColor="#FF14213A" android:textSize="28sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/k7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="7" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="8" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="9" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/kdiv" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_op" android:gravity="center" android:text="÷" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
+            <ImageView android:id="@+id/kdel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:scaleType="center" android:src="@drawable/ic_cat_backsp" android:tint="#FF14213A" android:contentDescription="Xoá"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/k4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="4" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="5" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="6" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/kmul" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_op" android:gravity="center" android:text="×" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
+            <TextView android:id="@+id/kclr" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="C" android:textColor="#FF14213A" android:textSize="20sp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/k1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="1" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="2" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="3" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/ksub" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_op" android:gravity="center" android:text="−" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
+            <TextView android:id="@+id/keq" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_op" android:gravity="center" android:text="=" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/k0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="0" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/k000" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="000" android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/kdot" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_key" android:gravity="center" android:text="." android:textColor="#FF14213A" android:textSize="20sp"/>
+            <TextView android:id="@+id/kadd" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_op" android:gravity="center" android:text="+" android:textColor="#FF1D4F7A" android:textSize="22sp"/>
+            <TextView android:id="@+id/ksave" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:background="@drawable/kp_save" android:gravity="center" android:text="Lưu" android:textColor="#FFFFFFFF" android:textSize="20sp"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

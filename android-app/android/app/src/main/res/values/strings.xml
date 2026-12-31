@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MoneyNote</string>
+    <string name="title_activity_main">MoneyNote</string>
+    <string name="package_name">vn.moneynote.app</string>
+    <string name="custom_url_scheme">vn.moneynote.app</string>
+    <string name="widget_desc">Số dư, chi tiêu tháng và nút ghi nhanh</string>
+    <string name="sc_out">Thêm chi</string>
+    <string name="sc_in">Thêm thu</string>
+    <string name="sc_scan">Chụp hoá đơn</string>
+    <string name="listener_label">MoneyNote – tự ghi giao dịch</string>
+    <string name="kp_desc">Ghi thu chi ngay trên màn hình chính: chọn danh mục, ví, gõ số tiền, Lưu</string>
+</resources>
