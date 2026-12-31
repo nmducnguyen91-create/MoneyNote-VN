@@ -4777,7 +4777,7 @@ function renderPersonalStats(){
   }else{document.getElementById('personal-legend').innerHTML='<div style="color:var(--muted);font-size:12px">Chưa có chi tiêu trong kỳ</div>';}
   // Top danh mục
   const topN=sorted.slice(0,5);const maxV=topN.length?topN[0][1]:1;
-  document.getElementById('ps-top').innerHTML=topN.length?topN.map(([cat,val],i)=>`<div class="tcat"><div class="tcat-ic" style="background:${colors[i]}22">${CAT_ICONS[cat]||I.pkg}</div><div class="tcat-body"><div class="tcat-head"><b>${cat}</b><span>${fmtK(val)} · ${chi?Math.round(val/chi*100):0}%</span></div><div class="tcat-bar"><div class="tcat-fill" style="width:${Math.round(val/maxV*100)}%;background:${colors[i]}"></div></div></div></div>`).join(''):'<div style="color:var(--muted);font-size:12px;padding:8px 0">Chưa có dữ liệu</div>';
+  document.getElementById('ps-top').innerHTML=topN.length?topN.map(([cat,val],i)=>`<div class="tcat" role="button" data-mncat="${cat.replace(/"/g,'&quot;')}" data-mnm="${months}" data-mng="personal"><div class="tcat-ic" style="background:${colors[i]}22">${CAT_ICONS[cat]||I.pkg}</div><div class="tcat-body"><div class="tcat-head"><b>${cat}</b><span>${fmtK(val)} · ${chi?Math.round(val/chi*100):0}%</span></div><div class="tcat-bar"><div class="tcat-fill" style="width:${Math.round(val/maxV*100)}%;background:${colors[i]}"></div></div></div></div>`).join(''):'<div style="color:var(--muted);font-size:12px;padding:8px 0">Chưa có dữ liệu</div>';
   // Nhận xét
   const ins=[];
   if(thu>0&&sav>=0)ins.push([DOT_G,`Kỳ này tiết kiệm được <b>${fmtK(sav)}</b> (${rate}% thu nhập).`]);
@@ -4945,6 +4945,7 @@ function suggestCat(){
   if(catManual)return;
   const desc=(document.getElementById('f-desc').value||'').trim();if(!desc)return;
   const sel=document.getElementById('f-cat');if(!sel)return;
+  {const nc=modalDomain==='personal'&&window.mnNewCat&&mnNewCat(desc,txType==='income'?'in':'out');const opt=nc&&[...sel.options].find(o=>o.value.startsWith(nc+'|'));if(opt){if(sel.value!==opt.value){sel.value=opt.value;suggestAcct()}return}}
   for(const [re0,cat] of CAT_HINTS){const re=new RegExp('(?<![\\p{L}])(?:'+re0.source+')','iu');if(re.test(desc)){const opt=[...sel.options].find(o=>o.value.startsWith(cat+'|'));if(opt&&sel.value!==opt.value){sel.value=opt.value;suggestAcct()}break;}}
 }
 // Gợi ý tài khoản theo thói quen: tài khoản dùng nhiều nhất (ưu tiên gần đây) cho cùng danh mục + chiều thu/chi
@@ -6335,7 +6336,7 @@ document.body.classList.add('tbB','navC');
   document.head.appendChild(st);
 })();
 </script>
-<script src="moneynote-desktop.js?v=274"></script>
+<script src="moneynote-desktop.js?v=275"></script>
 <script>
 /* ═══ Lịch trả thẻ · dòng tiền 3 tháng · sao lưu · widget ═══ */
 (function(){
@@ -6705,6 +6706,8 @@ function smartGuess(desc,flow){
   else if(out.category){const ac={};(db.transactions||[]).filter(t=>t.flow===flow&&t.category===out.category&&t.account&&(now-new Date(t.date))<90*864e5).forEach(t=>ac[t.account]=(ac[t.account]||0)+1);const b=Object.entries(ac).sort((a,b)=>b[1]-a[1])[0];if(b&&accts().some(a=>a.id===b[0]))out.account=b[0]}
   out.amt=amts.length?Math.round(med(amts)/1000)*1000:0;
   const taught=L[flow+'|'+key];
+  /* thói quen cũ trỏ về nhóm chung thì ưu tiên nhóm mới, trừ khi bạn đã tự sửa */
+  if(!(taught&&taught.t)&&(!out.category||['Khác','Gia đình','Thuê nhà','Mua sắm'].includes(out.category))){const nc=window.mnNewCat&&mnNewCat(desc,flow);if(nc&&names.includes(nc)){out.category=nc;return out}}
   out.why=taught&&taught.t?'Theo cách bạn đã sửa':exact?'Theo thói quen · '+exact+' lần trước':n?'Đoán từ '+n+' giao dịch giống':'';
   return out;
 }
@@ -6770,13 +6773,13 @@ function parseText(t){
    res.forEach(r=>{r._hd=hasD(r._p)})}
   res.forEach(r=>{const n=nz(r._p);if(ctx.account&&!findAcct(n,[]))r.account=ctx.account;if(ctx.date&&!r._hd)r.date=ctx.date;delete r._p;delete r._hd});
   res.forEach(r=>{if(r.flow==='out'&&/^(tra no|tra lai)/.test(nz(r.desc))&&!r.why)r.category='Trả nợ'});
-  res.forEach(r=>{const d=nz(r.desc);if(r.flow==='out'&&!r.why&&/^(chuyen|gui|dua|bieu)( tien)? (cho|bieu)?/.test(d)&&/(?<![a-z])(cho|bieu)(?![a-z])/.test(d)){const fam=/(?<![a-z])(me|bo|ba|vo|chong|con|ong|ngoai|noi|gia dinh)(?![a-z])/.test(d);const c=fam?'Gia đình':'Biếu tặng / Từ thiện';if(catNames('out').includes(c))r.category=c}});
+  res.forEach(r=>{const d=nz(r.desc);if(r.flow==='out'&&!r.why&&/^(chuyen|gui|dua|bieu)( tien)? (cho|bieu)?/.test(d)&&/(?<![a-z])(cho|bieu)(?![a-z])/.test(d)){const fam=/(?<![a-z])(me|bo|ba|vo|chong|con|ong|ngoai|noi|gia dinh)(?![a-z])/.test(d);const c=fam?(/(?<![a-z])con(?![a-z])/.test(d)&&!/(?<![a-z])(me|bo|ba|vo|chong|ong|ngoai|noi|gia dinh)(?![a-z])/.test(d)&&catNames('out').includes('Con cái')?'Con cái':'Gia đình'):'Biếu tặng / Từ thiện';if(catNames('out').includes(c))r.category=c}});
   return res;
 }
 window.ftParseQuick=parseText;
 /* phần đọc cả đoạn văn nằm ở moneynote-story.js, dùng chung các hàm này */
 window.mnChatKit={nz,esc,cap:s=>cap(s),tdy,iso,accts,findAcct,acctHits:n=>acctHits(n),smartGuess,pickCat,catNames,isSms,amtRewrite:t=>amtRewrite(t),xferDesc:x=>xferDesc(x),debtIntent:(t,n)=>debtIntent(t,n),goalIntent:(t,n)=>goalIntent(t,n),projIntent:(t,n)=>projIntent(t,n),
-  famCat:(d,flow)=>{const n=nz(d);if(flow!=='out'||!/^(?:cho|bieu|(?:chuyen|gui|dua)(?: tien| khoan)? (?:cho|bieu))(?![a-z])/.test(n))return '';const c=/(?<![a-z])(me|bo|ba|ma|vo|chong|con|ong|ngoai|noi|gia dinh)(?![a-z])/.test(n)?'Gia đình':'Biếu tặng / Từ thiện';return catNames('out').includes(c)?c:''},
+  famCat:(d,flow)=>{const n=nz(d);if(flow!=='out'||!/^(?:cho|bieu|(?:chuyen|gui|dua)(?: tien| khoan)? (?:cho|bieu))(?![a-z])/.test(n))return '';const c=/(?<![a-z])con(?![a-z])/.test(n)&&!/(?<![a-z])(me|bo|ba|ma|vo|chong|ong|ngoai|noi|gia dinh)(?![a-z])/.test(n)?'Con cái':/(?<![a-z])(me|bo|ba|ma|vo|chong|ong|ngoai|noi|gia dinh)(?![a-z])/.test(n)?'Gia đình':'Biếu tặng / Từ thiện';return catNames('out').includes(c)?c:''},
   log:h=>log(h),bot:h=>botLog(h),hist:(r,h)=>histPush(r,h),thinking:t=>thinking(t),ai:(m,s,x)=>claude(m,s,x),aiKey:()=>aiKey(),aiName:()=>aiName(),aiBase:()=>aiBase(),aiJson:s=>aiJson(s),
   tripTag:(r,t)=>tripTag(r,t),fxNote:r=>fxNote(r),dupOf:it=>dupOf(it),items:()=>items,xs:()=>X,addItem:it=>{const k=++seq;items[k]=it;log(card(k));return k},addX:x=>{const k=++xseq;X[k]=x;log(xcard(k));return k}};
 
@@ -8048,20 +8051,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     let t='',col='var(--muted)';if(pv>0){const d=Math.round((x.v-pv)/pv*100);if(Math.abs(d)>=1){t=(d>0?'▲ ':'▼ ')+Math.abs(d)+'%';col=d>0?'var(--red)':'var(--green)'}else t='='}else t='Mới';
     sl.textContent=t;sl.style.color=col}
    r.onclick=()=>catSheet(x.l,c,x.l==='Khác'?named:null)});
-  if(hasPrev&&!el.querySelector('.ft-note')){const n=document.createElement('div');n.className='ft-note';n.style.cssText='font-size:13px;color:var(--muted);padding-top:8px';n.textContent='▲▼ so với '+c.lab+' · chạm từng mục để xem giao dịch';el.appendChild(n)}
+  if(hasPrev&&!el.querySelector('.ft-note')){const n=document.createElement('div');n.className='ft-note';n.style.cssText='font-size:13px;color:var(--muted);padding-top:8px';n.textContent='▲▼ so với '+c.lab+' · chạm từng mục để xem chi tiết';el.appendChild(n)}
  }
- function catSheet(cat,c,exclude){
-  const list=(db.transactions||[]).filter(t=>c.f(t)&&(!c.ms||c.ms.includes(mOf(t.date)))&&(exclude?!exclude.has(t.category):t.category===cat)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const tot=list.reduce((s,t)=>s+t.amount,0);
-  const o=document.createElement('div');o.id='ft-cat-sheet';o.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(10,20,32,.38);display:flex;align-items:flex-end;justify-content:center';
-  const dmy=d=>String(d).slice(8,10)+'/'+String(d).slice(5,7);
-  o.innerHTML='<div style="background:var(--card,#fff);width:100%;max-width:480px;max-height:78vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)">'
-   +'<div style="display:flex;align-items:center;gap:10px;padding:16px 16px 10px"><span style="width:12px;height:12px;border-radius:4px;background:'+ftCatColor(cat)+'"></span><div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700">'+es(cat)+'</div><div style="font-size:13px;color:var(--muted);margin-top:2px">'+list.length+' giao dịch · '+fk(tot)+'</div></div><button type="button" id="ft-cs-x" aria-label="Đóng" style="width:36px;height:36px;border-radius:50%;border:none;background:var(--light);color:var(--text);font-size:18px;cursor:pointer">×</button></div>'
-   +'<div style="overflow:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch">'+(list.length?list.map(t=>'<div data-id="'+es(t.id)+'" style="display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--bdr);cursor:pointer"><span style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">'+dmy(t.date)+'</span><span style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+es(t.desc||t.category)+(exclude?'<span style="color:var(--muted);font-size:13px"> · '+es(t.category)+'</span>':'')+'</span><b style="font-size:15px;font-variant-numeric:tabular-nums">'+fk(t.amount)+'</b></div>').join(''):'<div style="padding:20px 0;text-align:center;color:var(--muted);font-size:15px">Không có giao dịch</div>')+'</div></div>';
-  document.body.appendChild(o);
-  const close=()=>o.remove();o.onclick=e=>{if(e.target===o)close()};o.querySelector('#ft-cs-x').onclick=close;
-  o.querySelectorAll('[data-id]').forEach(r=>r.onclick=()=>{close();try{openEditTx(r.getAttribute('data-id'))}catch(e){}});
- }
+ const catSheet=(cat,c,exclude)=>mnCatSheet(cat,c,exclude);
  // biểu đồ cột/đường gọn
  const short=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a>=1e9)return s+(a/1e9).toFixed(1).replace('.0','').replace('.',',')+'tỷ';if(a>=1e6)return s+(a/1e6).toFixed(a>=1e7?0:1).replace('.0','').replace('.',',')+'tr';if(a>=1e3)return s+Math.round(a/1e3)+'k';return s+a};
  Chart.register({id:'ftBarClean',beforeInit(ch){try{const t=ch.config.type;const sc=ch.config.options&&ch.config.options.scales;if(t==='doughnut'||t==='pie'||!sc)return;
@@ -8263,7 +8255,7 @@ function repHtml(R){const tile=(l,v,c,s)=>'<div style="background:var(--light);b
   const max=R.cats.length?R.cats[0].v:1;const chg=pct(R.chi,R.pchi);const rate=R.thu>0?Math.round(R.net/R.thu*100):null;
   if(!R.n&&!R.thu)return '<div style="text-align:center;color:var(--muted);padding:30px 0;font-size:14px">'+mLabel(R.m)+' chưa có thu chi.</div>';
   return '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+tile('Thu','+'+K(R.thu),'var(--green)')+tile('Chi','−'+K(R.chi),'var(--red)',chg?chg+(R.isCur?' so cùng kỳ':' so tháng trước'):'')+tile('Để dành',(R.net<0?'−':'+')+K(R.net),R.net>=0?'var(--green)':'var(--red)',rate!=null?rate+'% thu nhập':'')+'</div>'
-   +h('Chi nhiều nhất vào')+R.cats.slice(0,5).map(x=>{const d=pct(x.v,x.p);return '<div style="padding:7px 0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(x.c)+'</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap"><b>'+K(x.v)+'</b>'+(d?' <span style="font-size:12px;color:'+(x.v>x.p?'var(--red)':'var(--green)')+'">'+d+'</span>':'')+'</span></div><div class="bar-bg" style="margin-top:5px"><div class="bar-fill" style="width:'+Math.max(3,Math.round(x.v/max*100))+'%;background:var(--navy)"></div></div></div>'}).join('')
+   +h('Chi nhiều nhất vào')+R.cats.slice(0,5).map(x=>{const d=pct(x.v,x.p);return '<div role="button" data-mncat="'+E(x.c)+'" data-mnm="'+R.m+'" data-mng="personal" style="padding:7px 0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(x.c)+'</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap"><b>'+K(x.v)+'</b>'+(d?' <span style="font-size:12px;color:'+(x.v>x.p?'var(--red)':'var(--green)')+'">'+d+'</span>':'')+'</span></div><div class="bar-bg" style="margin-top:5px"><div class="bar-fill" style="width:'+Math.max(3,Math.round(x.v/max*100))+'%;background:var(--navy)"></div></div></div>'}).join('')
    +h('Điểm đáng chú ý')+'<div style="font-size:14px;line-height:1.75">'
      +(R.up?'<div>Tăng mạnh nhất: <b>'+E(R.up.c)+'</b> +'+K(R.up.d)+'</div>':'')
      +(R.down?'<div>Giảm nhiều nhất: <b>'+E(R.down.c)+'</b> −'+K(-R.down.d)+'</div>':'')
@@ -9005,6 +8997,7 @@ function run(){n++;
  console.log('[mbInst2512] made',made)}
 setTimeout(run,11000)})();</script>
 
+<script src="moneynote-cats.js?v=1"></script>
 <script src="moneynote-story.js?v=1"></script>
 </body>
 </html>

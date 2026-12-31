@@ -93,7 +93,7 @@ const OUT=[
   [/(?:tien|thue|coc) (?:nha|phong|tro)(?! (?:hang|nghi|thuoc|khoa|sach|kham))|nha tro/,'Tiền nhà','Thuê nhà'],[/phi (?:quan ly|chung cu|dich vu chung cu|dv chung cu)|\bpql\b/,'Phí chung cư','Thuê nhà'],[/(?:tien|doi|binh|mua) gas\b/,'Tiền gas','Gia đình'],[/(?:tien|phi|gom) rac\b|phi ve sinh/,'Tiền rác','Gia đình'],[/giup viec/,'Giúp việc','Gia đình'],[/(?:ve sinh|sua|bom ga) may lanh/,'Máy lạnh','Gia đình'],[/sua (?:nha|ong nuoc|dien nuoc|mai)|chong dot|chong tham/,'Sửa nhà','Gia đình'],[/giat (?:ui|say|la|do)/,'Giặt ủi','Gia đình'],
   /* con cái, học hành */
   [/hoc them/,'Học thêm','Giáo dục'],[/hoc phi|tien (?:hoc|truong|ban tru)|dong hoc/,'Học phí','Giáo dục'],[/truong (?:mam non|mau giao|tieu hoc|thcs|thpt)|mam non|mau giao/,'Trường học','Giáo dục',1],[/anh ngu|tieng anh|anh van|ielts|toeic/,'Học tiếng Anh','Giáo dục',1],[/hoc (?:boi|ve|dan|vo|mua)\b/,'Lớp năng khiếu','Giáo dục'],[/khoa hoc|lop hoc|hoi thao/,'Khoá học','Giáo dục',1],[/sach (?:vo|giao khoa)|\bsgk\b|do dung hoc tap|dong phuc/,'Đồ dùng học tập','Giáo dục'],[/nha sach|mua sach/,'Mua sách','Giáo dục',1],
-  [/\bbim\b|\bta (?:giay|quan|dan)\b|mua ta\b/,'Tã bỉm','Gia đình'],[/sua (?:bot|cho (?:be|con)|tam)\b/,'Sữa cho bé','Gia đình'],[/do choi/,'Đồ chơi','Gia đình'],[/(?:quan ao|do|giay|dep) (?:cho )?(?:be|con|tre em|so sinh)\b/,'Đồ cho bé','Gia đình'],[/khu vui choi|nha banh|cong vien/,'Khu vui chơi','Giải trí',1],
+  [/(?<!bim )bim(?! bim)|\bta (?:giay|quan|dan)\b|mua ta\b/,'Tã bỉm','Gia đình'],[/sua (?:bot|cho (?:be|con))\b/,'Sữa cho bé','Gia đình'],[/do choi/,'Đồ chơi','Gia đình'],[/(?:quan ao|do|giay|dep) (?:cho )?(?:be|con|tre em|so sinh)\b/,'Đồ cho bé','Gia đình'],[/khu vui choi|nha banh|cong vien/,'Khu vui chơi','Giải trí',1],
   /* sức khoẻ, bảo hiểm */
   [/tiem (?:chung|ngua|phong)|vac\s?xin|vaccine/,'Tiêm chủng','Y tế'],[/nha khoa|nho rang|tram rang|nieng rang/,'Nha khoa','Y tế',1],[/xet nghiem/,'Xét nghiệm','Y tế'],[/vien phi/,'Viện phí','Y tế'],[/benh vien|phong kham/,'Khám bệnh','Y tế',1],[/kham (?:benh|thai|suc khoe|mat|rang)/,'Khám bệnh','Y tế'],[/nha thuoc|pharmacy|hieu thuoc|thuoc tay|mua thuoc(?! la)/,'Mua thuốc','Y tế',1],[/mat kinh|kinh can/,'Mắt kính','Y tế',1],
   [/\bbhyt\b|bao hiem y te/,'BHYT','Bảo hiểm'],[/\bbhxh\b|bao hiem xa hoi/,'BHXH','Bảo hiểm'],[/bao hiem (?:xe|o to|oto|tnds)/,'Bảo hiểm xe','Bảo hiểm'],[/bao hiem|\bbhnt\b/,'Bảo hiểm','Bảo hiểm'],
@@ -132,7 +132,7 @@ const lifeOf=(n,flow)=>(flow==='in'?IN:OUT).find(x=>x[0].test(n))||null;
 /* phí và nạp rút nói rõ việc hơn tên hãng: “phí thường niên”, “nạp ví ShopeePay” */
 const FIRST=OUT.filter(x=>/^(?:Phí |Nạp |Rút )/.test(x[1])&&x[1]!=='Phí giao hàng'&&x[1]!=='Phí chung cư');
 function catOf(d,flow){
-  const n=nz(d).replace(/\s+/g,' ').trim();if(flow==='in'&&refund(n))return '';
+  const n=nz(d).replace(/\s+/g,' ').trim();const nc=window.mnNewCat?mnNewCat(d,flow):'';if(hasCat(nc,flow))return nc;if(flow==='in'&&refund(n))return '';
   const x=flow==='out'&&(FIRST.find(y=>y[0].test(n))||shopOf(n))||lifeOf(n,flow),c=x&&x[2];return hasCat(c,flow)?c:''}
 const PHR=['thanh toan','giao dich','chuyen tien','chuyen khoan','noi dung','the tin dung','ma qr','vnpay qr','qr code','qr pay','vietqr','chuyen nhanh','napas 247','so tien','don hang','cua hang','chi nhanh','cong ty','trach nhiem huu han','co phan','mot thanh vien','tai khoan','ngan hang'].map(x=>x.split(' ')).sort((a,b)=>b.length-a.length);
 const DROP=/^(?:ck|qr|nd|gd|ft|ibft|napas|vietqr|pos|ecom|online|payment|purchase|ref|trace|ctcp|cty|tnhh|mtv|jsc|ltd|payoo|onepay|vnpay|momo|zalopay|luc|ngay|vnd)$/;
@@ -266,7 +266,7 @@ function parse(raw,at){
   if(!desc||g.src!=='sms'||desc===category||/^(?:bạn|quý khách) đã/i.test(desc)){
     const last=lines[lines.length-1],m=/(?:^|\s)(?:cho|tại|tới|đến|từ)\s+(\S.*?)[.\s]*$/i.exec(last);desc=(m?m[1]:last).slice(0,80);redo=true}
   if(redo){try{const g2=window.ftParseQuick((flow==='in'?'+':'-')+am[0].v+' VND giao dịch. ND: '+desc)[0];if(g2)category=g2.category}catch(e){}}
-  category=flow==='out'&&shopCat(lines.slice(1).join(' '),desc)||catOf(desc,flow)||category;
+  category=(flow==='out'&&window.mnNewCat&&hasCat(mnNewCat(desc,flow),flow)?mnNewCat(desc,flow):'')||flow==='out'&&shopCat(lines.slice(1).join(' '),desc)||catOf(desc,flow)||category;
   /* tài khoản: đã học > khớp tên app với tên tài khoản cùng loại */
   /* app Max của VIB chỉ dành cho thẻ tín dụng */
   let card=/^max\b/.test(nz(app))||/the tin dung|credit|master ?card|\bvisa\b|\bjcb\b|han muc|\bthe\s+(?:vib|vp|vpbank|mb|so|[x*\d])/.test(n)&&!/(?:\btk|\btai khoan)\s*:?\s*[x*\d]/.test(n);
@@ -494,6 +494,8 @@ window.capLearned=function(){
   sheet('Cách ghi đã nhớ','<div class="cap-p">Khi bạn sửa mô tả hoặc danh mục của một khoản tự ghi, lần sau cùng nơi đó app ghi đúng như vậy.</div>'+(L.length?L.map(([k,v],i)=>'<div class="cap-i" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="cap-n">'+esc(v[0])+'</div><div class="cap-s">'+esc(v[1])+'</div></div><button type="button" class="btn" style="min-height:44px;font-size:15px;flex:none;width:auto;padding:0 16px" onclick="capForget('+i+')">Quên</button></div>').join(''):'<div class="cap-p">Chưa có gì.</div>'))};
 /* Các khoản đã tự ghi theo cách cũ: tính mô tả ngắn và ghi chú mới. Khoản bạn đã tự sửa mô tả thì giữ nguyên mô tả.
    Số tiền, ngày, tài khoản không đổi. */
+/* khoản cũ không tự chuyển sang nhóm mới */
+const oldCat=(d,f)=>{const c=catOf(d,f);return window.mnNewCats&&mnNewCats.has(c)?'':c};
 function oldOnes(){
   const L=cfg().learn||{},W=Object.fromEntries((cfg().was||[]).map(w=>[w.id,w]));
   return (db.transactions||[]).filter(t=>t.src==='cap').map(t=>{
@@ -505,7 +507,7 @@ function oldOnes(){
     const yours=t.ca?!!L[t.ca[0]]||desc!==t.ca[1]:!first&&/[^\x00-\x7f]/.test(desc);
     /* lần rút gọn trước có thể đã cắt mất chữ đầu: xem lại nội dung gốc còn giữ trong khoá */
     const from=t.ca?t.ca[0].slice(t.flow.length+1):nz((W[t.id]||{}).desc||desc).trim(),hit=plain(from)||shopOf(from)||lifeOf(from,t.flow)||t.flow==='in'&&refund(from),pl=hit&&!(lifeOf(from,t.flow)||[])[3]&&brief(from,t.flow,category);
-    if(!yours&&(first||category==='Khác'))category=t.flow==='out'&&shopCat(from,from)||catOf(from,t.flow)||category;
+    if(!yours&&(first||category==='Khác'))category=t.flow==='out'&&shopCat(from,from)||oldCat(from,t.flow)||category;
     if(pl&&!(t.ca&&yours)&&(!yours||t.desc===(W[t.id]||t).desc))return {t,n:{desc:pl,category,note,...(t.ca?{ca:[t.ca[0],pl,category]}:{})}};
     if(yours)return {t,n:{desc,category,note}};
     if(first){
